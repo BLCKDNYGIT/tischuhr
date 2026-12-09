@@ -13,6 +13,18 @@ enum class ClockFont(val label: String) {
     HANDWRITING("Handschrift"),
 }
 
+/** Zifferblatt-Designs der analogen Uhr. */
+enum class DialStyle(val label: String) {
+    CLASSIC("Klassisch"),
+    PURE("Pur"),
+    LINES("Striche"),
+    ROMAN("Römisch"),
+    NUMBERS("Ziffern"),
+    DOTS("Punkte"),
+    RING("Ring"),
+    BAUHAUS("Bauhaus"),
+}
+
 enum class ClockWeight(val label: String) {
     THIN("Dünn"),
     LIGHT("Leicht"),
@@ -22,6 +34,8 @@ enum class ClockWeight(val label: String) {
 }
 
 data class ClockSettings(
+    val analog: Boolean = false,
+    val dial: DialStyle = DialStyle.CLASSIC,
     val showDate: Boolean = true,
     val showBattery: Boolean = true,
     val showSeconds: Boolean = false,

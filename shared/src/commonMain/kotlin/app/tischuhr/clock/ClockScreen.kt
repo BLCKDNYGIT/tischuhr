@@ -1,6 +1,7 @@
 package app.tischuhr.clock
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -50,16 +51,16 @@ private val baseTimeStyle = TextStyle(
     letterSpacing = (-0.02).em,
     textAlign = TextAlign.Center,
 )
-private val baseSecondaryStyle = TextStyle(
+internal val baseSecondaryStyle = TextStyle(
     fontWeight = FontWeight.Normal,
     fontFeatureSettings = "tnum",
     textAlign = TextAlign.Center,
 )
 
-private const val BATTERY_MARKER = '\uE000'
+internal const val BATTERY_MARKER = '\uE000'
 private const val BATTERY_ID = "battery"
 
-private fun withBatteryIcon(line: String): AnnotatedString = buildAnnotatedString {
+internal fun withBatteryIcon(line: String): AnnotatedString = buildAnnotatedString {
     line.split(BATTERY_MARKER).forEachIndexed { i, part ->
         if (i > 0) appendInlineContent(BATTERY_ID, "Akku")
         append(part)
@@ -91,6 +92,11 @@ fun ClockScreen(
                 baseTimeStyle.copy(fontFamily = family, fontWeight = settings.weight.fontWeight())
             }
             val secondaryStyle = remember(family) { baseSecondaryStyle.copy(fontFamily = family) }
+
+            if (settings.analog) {
+                AnalogClockLayout(now, settings, battery, colors, secondaryStyle, landscape, widthPx, heightPx)
+                return@BoxWithConstraints
+            }
 
             val time = TimeFormatter.time(now, settings.use24Hour, settings.showSeconds)
             val secondaryParts = buildList {
@@ -136,21 +142,7 @@ fun ClockScreen(
                 }
             }
 
-            val shift = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-            LaunchedEffect(shiftRangePx) {
-                if (shiftRangePx == 0f) {
-                    shift.animateTo(Offset.Zero)
-                    return@LaunchedEffect
-                }
-                while (true) {
-                    delay(60_000)
-                    val target = Offset(
-                        Random.nextFloat() * 2 * shiftRangePx - shiftRangePx,
-                        Random.nextFloat() * 2 * shiftRangePx - shiftRangePx,
-                    )
-                    shift.animateTo(target, tween(durationMillis = 4_000))
-                }
-            }
+            val shift = rememberBurnInShift(shiftRangePx)
 
             Column(
                 modifier = Modifier.offset {
@@ -168,15 +160,7 @@ fun ClockScreen(
                 )
                 if (hasSecondary) {
                     Spacer(Modifier.height(with(density) { (secondarySize.toPx() * 0.4f).toDp() }))
-                    val inline = battery?.let {
-                        mapOf(
-                            BATTERY_ID to InlineTextContent(
-                                Placeholder((BATTERY_ICON_ASPECT * 1.1f).em, 1.1.em, PlaceholderVerticalAlign.TextCenter),
-                            ) { _ ->
-                                BatteryIcon(it.percent, it.charging, colors.secondary, colors.background, Modifier.fillMaxSize())
-                            },
-                        )
-                    } ?: emptyMap()
+                    val inline = batteryInlineContent(battery, colors)
                     secondaryLines.forEach { line ->
                         Text(
                             text = withBatteryIcon(line),
@@ -192,3 +176,35 @@ fun ClockScreen(
         }
     }
 }
+
+/** Verschiebt die Anzeige jede Minute zufällig um bis zu [rangePx] (Einbrennschutz). */
+@Composable
+internal fun rememberBurnInShift(rangePx: Float): Animatable<Offset, AnimationVector2D> {
+    val shift = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    LaunchedEffect(rangePx) {
+        if (rangePx == 0f) {
+            shift.animateTo(Offset.Zero)
+            return@LaunchedEffect
+        }
+        while (true) {
+            delay(60_000)
+            val target = Offset(
+                Random.nextFloat() * 2 * rangePx - rangePx,
+                Random.nextFloat() * 2 * rangePx - rangePx,
+            )
+            shift.animateTo(target, tween(durationMillis = 4_000))
+        }
+    }
+    return shift
+}
+
+internal fun batteryInlineContent(battery: BatteryState?, colors: ClockColors): Map<String, InlineTextContent> =
+    battery?.let {
+        mapOf(
+            BATTERY_ID to InlineTextContent(
+                Placeholder((BATTERY_ICON_ASPECT * 1.1f).em, 1.1.em, PlaceholderVerticalAlign.TextCenter),
+            ) { _ ->
+                BatteryIcon(it.percent, it.charging, colors.secondary, colors.background, Modifier.fillMaxSize())
+            },
+        )
+    } ?: emptyMap()

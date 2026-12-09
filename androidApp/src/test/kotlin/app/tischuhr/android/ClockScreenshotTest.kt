@@ -11,6 +11,7 @@ import app.tischuhr.platform.BatteryState
 import app.tischuhr.settings.ClockFont
 import app.tischuhr.settings.ClockSettings
 import app.tischuhr.settings.ClockWeight
+import app.tischuhr.settings.DialStyle
 import app.tischuhr.theme.ThemeRegistry
 import app.tischuhr.ui.SettingsDialog
 import androidx.compose.material3.MaterialTheme
@@ -89,6 +90,33 @@ class ClockScreenshotTest {
         shoot("battery_low_portrait_light", "w411dp-h891dp-port", dark = false, battery = BatteryState(percent = 12, charging = false))
     @Test fun batteryChargingPortraitLight() =
         shoot("battery_charging_portrait_light", "w411dp-h891dp-port", dark = false, battery = BatteryState(percent = 88, charging = true))
+
+    @Test fun analogPortraitDark() =
+        shoot("analog_portrait_dark", "w411dp-h891dp-port", dark = true, ClockSettings(analog = true))
+    @Test fun analogPortraitLightSeconds() =
+        shoot("analog_portrait_light_seconds", "w411dp-h891dp-port", dark = false, ClockSettings(analog = true, showSeconds = true))
+    @Test fun analogLandscapeDarkSeconds() =
+        shoot("analog_landscape_dark_seconds", "w891dp-h411dp-land", dark = true, ClockSettings(analog = true, showSeconds = true))
+    @Test fun analogTabletLight() =
+        shoot("analog_tablet_light", "w1280dp-h800dp-land", dark = false, ClockSettings(analog = true))
+    @Test fun analogTabletPortraitDark() =
+        shoot("analog_tablet_portrait_dark", "w800dp-h1280dp-port", dark = true, ClockSettings(analog = true))
+
+    @Test fun dialClassic() = dial(DialStyle.CLASSIC)
+    @Test fun dialPure() = dial(DialStyle.PURE)
+    @Test fun dialLines() = dial(DialStyle.LINES)
+    @Test fun dialRoman() = dial(DialStyle.ROMAN)
+    @Test fun dialNumbers() = dial(DialStyle.NUMBERS)
+    @Test fun dialDots() = dial(DialStyle.DOTS)
+    @Test fun dialRing() = dial(DialStyle.RING)
+    @Test fun dialBauhaus() = dial(DialStyle.BAUHAUS)
+    @Test fun dialRomanSerifLight() =
+        shoot("dial_roman_serif_light", "w411dp-h891dp-port", dark = false,
+            ClockSettings(analog = true, dial = DialStyle.ROMAN, font = ClockFont.SERIF))
+
+    private fun dial(style: DialStyle) =
+        shoot("dial_${style.name.lowercase()}", "w891dp-h411dp-land", dark = true,
+            ClockSettings(analog = true, dial = style, showSeconds = true))
 
     @Test fun timeOnly() =
         shoot("phone_portrait_time_only", "w411dp-h891dp-port", dark = true, ClockSettings(showDate = false, showBattery = false))
