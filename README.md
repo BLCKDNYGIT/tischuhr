@@ -15,15 +15,15 @@ Minimalistische Vollbild-Uhr für Android (iOS vorbereitet), gebaut mit Kotlin M
 Voraussetzungen: JDK 21, Android SDK mit Plattform `android-37.2`.
 
 ```sh
-./gradlew :androidApp:assembleRelease      # APK: androidApp/build/outputs/apk/release/
+./gradlew :androidApp:assembleProRelease   # APK: androidApp/build/outputs/apk/pro/release/
 ./gradlew :shared:testAndroidHostTest      # Logik-Tests
-./gradlew :androidApp:testDebugUnitTest    # Screenshots: androidApp/build/screenshots/
+./gradlew :androidApp:testProDebugUnitTest # Screenshots: androidApp/build/screenshots/
 ```
 
 Die Release-APK ist für den Eigengebrauch mit dem Debug-Schlüssel signiert. Für eine Veröffentlichung im
 Play Store braucht es später einen eigenen Signaturschlüssel.
 
-Jeder Push auf `main` baut die APK auch über GitHub Actions (Reiter *Actions* → letzter Lauf → *tischuhr-apk*).
+Jeder Push auf `main` baut die APK auch über GitHub Actions (Reiter *Actions* → letzter Lauf → *tischuhr-pro-apk*).
 
 ## Aufbau
 
