@@ -1,6 +1,13 @@
 package app.tischuhr
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -29,8 +36,12 @@ import app.tischuhr.settings.SettingsRepository
 import app.tischuhr.settings.ThemeMode
 import app.tischuhr.theme.ClockColors
 import app.tischuhr.theme.ThemeRegistry
+import app.tischuhr.ui.SettingsButton
 import app.tischuhr.ui.SettingsDialog
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private const val GEAR_VISIBLE_MS = 4_000L
 
 /**
  * Einstieg für alle Plattformen.
@@ -68,6 +79,14 @@ fun TischuhrApp(
     val battery by services.battery.collectAsState(initial = null)
 
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // Antippen blendet nur das Zahnrad ein; erst ein Tipp darauf öffnet die Einstellungen.
+    var gearVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(gearVisible) {
+        if (gearVisible) {
+            delay(GEAR_VISIBLE_MS)
+            gearVisible = false
+        }
+    }
     val scope = rememberCoroutineScope()
     val onChange: ((ClockSettings) -> ClockSettings) -> Unit = { transform ->
         scope.launch { repository.update(transform) }
@@ -79,7 +98,7 @@ fun TischuhrApp(
                 Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                ) { showSettings = !showSettings }
+                ) { gearVisible = !gearVisible }
             } else {
                 Modifier
             }
@@ -90,6 +109,20 @@ fun TischuhrApp(
                 colors = colors,
                 modifier = clickModifier,
             )
+
+            if (interactive) {
+                AnimatedVisibility(
+                    visible = gearVisible && !showSettings,
+                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(16.dp),
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    SettingsButton(color = colors.secondary) {
+                        gearVisible = false
+                        showSettings = true
+                    }
+                }
+            }
 
             if (interactive && showSettings) {
                 SettingsDialog(

@@ -49,6 +49,20 @@ class FontChangeTest {
     }
 
     @Test
+    fun tapShowsGearWhichOpensSettings() {
+        val repo = SettingsRepository.create(File(tmp.root, "g.preferences_pb").absolutePath)
+        compose.setContent { TischuhrApp(services, repo) }
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText("%", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onRoot().performClick()
+        compose.waitForIdle()
+        // Nach einem Tipp: nur das Zahnrad, noch kein Einstellungsfenster
+        assert(compose.onAllNodes(androidx.compose.ui.test.hasText("Fertig")).fetchSemanticsNodes().isEmpty())
+        capture("gear_visible")
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Einstellungen")).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Fertig")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun changingFontChangesClock() {
         val repo = SettingsRepository.create(File(tmp.root, "s.preferences_pb").absolutePath)
         compose.mainClock.autoAdvance = true
@@ -57,6 +71,7 @@ class FontChangeTest {
         val before = capture("fontchange_before")
 
         compose.onRoot().performClick()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Einstellungen")).performClick()
         compose.onNodeWithText("Monospace", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("Fertig").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Fertig")).fetchSemanticsNodes().isEmpty() }
