@@ -29,7 +29,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
-import app.tischuhr.platform.BatteryState
 import app.tischuhr.settings.ClockSettings
 import app.tischuhr.settings.DialStyle
 import app.tischuhr.theme.ClockColors
@@ -174,7 +173,7 @@ private fun polar(radius: Float, a: Float) = Offset(cos(a) * radius, sin(a) * ra
 internal fun AnalogClockLayout(
     now: LocalDateTime,
     settings: ClockSettings,
-    battery: BatteryState?,
+    info: InfoData,
     colors: ClockColors,
     secondaryStyle: TextStyle,
     landscape: Boolean,
@@ -191,15 +190,13 @@ internal fun AnalogClockLayout(
     val dialPx = (min(dialAreaW, dialAreaH) - 2 * shiftRangePx) * 0.92f * settings.size.scale
     val textAreaW = (if (landscape) widthPx / 3f else widthPx) - 2 * shiftRangePx
 
-    // Im schmalen Drittel des Querformats Wochentag und Datum auf zwei Zeilen.
-    val lines = buildList {
-        if (settings.showDate) {
-            val date = TimeFormatter.date(now.date)
-            if (landscape) addAll(date.split(", ")) else add(date)
-        }
-        if (battery != null && settings.showBattery) add("$BATTERY_MARKER ${battery.percent} %")
-    }
-    val longest = lines.map { it.replace(BATTERY_MARKER.toString(), "00") }.maxByOrNull { it.length } ?: ""
+    // Im schmalen Drittel des Querformats Wochentag und Datum auf getrennten Zeilen.
+    val lines = infoLines(
+        now, settings, info,
+        layout = if (landscape) InfoLayout.COLUMN else InfoLayout.TALL,
+        includeAmPm = false,
+    )
+    val longest = lines.map(::measurable).maxByOrNull { it.length } ?: ""
     val textSize = remember(longest, textAreaW, dialPx, secondaryStyle, settings.size) {
         val proportional = dialPx / density.density * 0.075f
         if (longest.isEmpty()) {
@@ -209,7 +206,7 @@ internal fun AnalogClockLayout(
             (min(proportional, fit.value).coerceAtLeast(12f) + settings.size.secondaryExtraSp).sp
         }
     }
-    val inline = batteryInlineContent(battery, colors)
+    val inline = infoInlineContent(info, colors)
     val dialDp = with(density) { dialPx.toDp() }
 
     val shifted = Modifier.offset { IntOffset(shift.value.x.roundToInt(), shift.value.y.roundToInt()) }

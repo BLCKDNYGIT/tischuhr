@@ -1,6 +1,7 @@
 package app.tischuhr.clock
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import app.tischuhr.resources.Res
@@ -31,8 +32,12 @@ import org.jetbrains.compose.resources.Font
  * damit sie auf jedem Gerät gleich aussehen. Manche Hersteller ersetzen sonst die
  * Systemschriften (Serif, Monospace) durch ihre eigene Schrift.
  */
+/** Vom Nutzer importierte Schrift, falls vorhanden (wird in TischuhrApp gesetzt). */
+val LocalCustomFont = staticCompositionLocalOf<FontFamily?> { null }
+
 @Composable
 fun ClockFont.fontFamily(): FontFamily = when (this) {
+    ClockFont.CUSTOM -> LocalCustomFont.current ?: FontFamily.SansSerif
     ClockFont.STANDARD -> FontFamily.SansSerif
     ClockFont.MODERN -> FontFamily(
         Font(Res.font.inter_100, FontWeight.Thin),

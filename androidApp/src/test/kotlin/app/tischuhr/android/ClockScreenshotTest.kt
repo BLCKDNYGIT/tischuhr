@@ -7,6 +7,26 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.tischuhr.clock.ClockScreen
+import app.tischuhr.clock.InfoData
+import app.tischuhr.clock.LocalCustomFont
+import app.tischuhr.clock.ScreenFilters
+import app.tischuhr.platform.CalendarEvent
+import app.tischuhr.platform.WeatherInfo
+import app.tischuhr.platform.WeatherKind
+import app.tischuhr.theme.ColorSchemeJson
+import app.tischuhr.theme.StaticSchemeProvider
+import app.tischuhr.ui.SettingsActions
+import app.tischuhr.ui.SettingsTab
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.graphics.Color
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.FrameLayout
+import androidx.test.core.app.ApplicationProvider
 import app.tischuhr.platform.BatteryState
 import app.tischuhr.settings.ClockFont
 import app.tischuhr.settings.ClockSettings
@@ -48,10 +68,16 @@ class ClockScreenshotTest {
         dark: Boolean,
         settings: ClockSettings = ClockSettings(),
         battery: BatteryState = this.battery,
+        info: InfoData = InfoData(battery = battery),
+        colors: app.tischuhr.theme.ClockColors = BuiltInSchemes.grayscale.colors(dark),
+        night: Boolean = false,
     ) {
         RuntimeEnvironment.setQualifiers(qualifiers)
         compose.setContent {
-            ClockScreen(now, settings.copy(burnInProtection = false), battery, BuiltInSchemes.grayscale.colors(dark))
+            Box {
+                ClockScreen(now, settings.copy(burnInProtection = false), info, colors)
+                ScreenFilters(night = night, blueFilter = settings.blueFilter)
+            }
         }
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         val dir = File("build/screenshots").apply { mkdirs() }
@@ -73,17 +99,70 @@ class ClockScreenshotTest {
     @Test fun fontHandwriting() =
         shoot("font_handwriting", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.HANDWRITING, weight = ClockWeight.REGULAR))
 
-    @Test fun settingsDialog() {
-        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port")
+    private fun settingsShot(name: String, tab: SettingsTab, settings: ClockSettings, height: Int = 891, message: String? = null) {
+        RuntimeEnvironment.setQualifiers("w411dp-h${height}dp-port")
+        val schemes = ThemeRegistry(listOf(StaticSchemeProvider(ColorSchemeJson.parse(NACHTBLAU)))).available
         compose.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                SettingsDialog(ClockSettings(), ThemeRegistry().available, onChange = {}, onDismiss = {})
+            CompositionLocalProvider(LocalCustomFont provides FontFamily(Font(File(HAND_FONT)))) {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    SettingsDialog(
+                        settings,
+                        schemes,
+                        actions = SettingsActions(supportsImport = true, supportsWidget = true, importMessage = message),
+                        initialTab = tab,
+                        onChange = {},
+                        onDismiss = {},
+                    )
+                }
             }
         }
         val bitmap = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
         val dir = File("build/screenshots").apply { mkdirs() }
-        File(dir, "settings_dialog.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    /** Ganzer Inhalt eines Reiters, ohne Fensterbegrenzung. */
+    private fun settingsFull(name: String, tab: SettingsTab, settings: ClockSettings, message: String? = null) {
+        RuntimeEnvironment.setQualifiers("w380dp-h1500dp-port")
+        val schemes = ThemeRegistry(listOf(StaticSchemeProvider(ColorSchemeJson.parse(NACHTBLAU)))).available
+        compose.setContent {
+            CompositionLocalProvider(LocalCustomFont provides FontFamily(Font(File(HAND_FONT)))) {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        app.tischuhr.ui.SettingsContent(
+                            tab, settings, schemes,
+                            SettingsActions(supportsImport = true, supportsWidget = true, importMessage = message),
+                            onChange = {},
+                            modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "$name.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test fun fullClock() = settingsFull("settings_komplett_1_uhrzeit", SettingsTab.CLOCK, ClockSettings(secondZoneEnabled = true, showWeekNumber = true))
+    @Test fun fullLook() = settingsFull("settings_komplett_2_aussehen", SettingsTab.LOOK,
+        ClockSettings(analog = true, schemeId = "nachtblau", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
+        message = "Schrift „MeineSchrift“ importiert.")
+    @Test fun fullFeatures() = settingsFull("settings_komplett_3_funktionen", SettingsTab.FEATURES,
+        ClockSettings(nightMode = true, blueFilter = true, showNextEvent = true, showWeather = true, showNotificationDot = true))
+
+    @Test fun settingsDialog() = settingsShot("settings_1_uhrzeit", SettingsTab.CLOCK, ClockSettings(secondZoneEnabled = true, showWeekNumber = true), height = 1400)
+    @Test fun settingsLook() = settingsShot(
+        "settings_2_aussehen", SettingsTab.LOOK,
+        ClockSettings(schemeId = "nachtblau", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
+        height = 1600, message = "Schrift „MeineSchrift“ importiert.",
+    )
+    @Test fun settingsFeatures() = settingsShot(
+        "settings_3_funktionen", SettingsTab.FEATURES,
+        ClockSettings(nightMode = true, blueFilter = true, showNextEvent = true, showWeather = true, showNotificationDot = true),
+        height = 1600,
+    )
 
     @Test fun batteryNotCharging() =
         shoot("battery_discharging", "w891dp-h411dp-land", dark = true, battery = BatteryState(percent = 42, charging = false))
@@ -131,4 +210,99 @@ class ClockScreenshotTest {
 
     @Test fun timeOnly() =
         shoot("phone_portrait_time_only", "w411dp-h891dp-port", dark = true, ClockSettings(showDate = false, showBattery = false))
+
+    // --- Neue Infos ---
+
+    private val weather = WeatherInfo(temperatureC = 3, kind = WeatherKind.PARTLY_CLOUDY)
+    private val event = CalendarEvent("Zahnarzt Dr. Berger", LocalDateTime(2026, 12, 9, 19, 30), allDay = false)
+    private val allInfo = InfoData(battery = battery, weather = weather, nextEvent = event, notificationCount = 3)
+    private val allOn = ClockSettings(
+        showWeekNumber = true,
+        secondZoneEnabled = true,
+        showNextEvent = true,
+        showWeather = true,
+        showNotificationDot = true,
+    )
+
+    @Test fun allInfoDigitalPort() = shoot("info_alles_digital_hoch", "w411dp-h891dp-port", dark = true, allOn, info = allInfo)
+    @Test fun allInfoDigitalLand() = shoot("info_alles_digital_quer", "w891dp-h411dp-land", dark = true, allOn, info = allInfo)
+    @Test fun allInfoDigitalLandLight() = shoot("info_alles_digital_quer_hell", "w891dp-h411dp-land", dark = false, allOn, info = allInfo)
+    @Test fun allInfoAnalogPort() = shoot("info_alles_analog_hoch", "w411dp-h891dp-port", dark = true, allOn.copy(analog = true), info = allInfo)
+    @Test fun allInfoAnalogLand() = shoot("info_alles_analog_quer", "w891dp-h411dp-land", dark = true, allOn.copy(analog = true), info = allInfo)
+    @Test fun allInfoTablet() = shoot("info_alles_tablet", "w1280dp-h800dp-land", dark = true, allOn, info = allInfo)
+    @Test fun weekNumberOnly() = shoot("info_kw", "w891dp-h411dp-land", dark = true, ClockSettings(showWeekNumber = true))
+    @Test fun noWeekday() = shoot("info_ohne_wochentag", "w891dp-h411dp-land", dark = true, ClockSettings(showWeekday = false))
+    @Test fun secondZoneOnly() =
+        shoot("info_zweite_zeitzone", "w891dp-h411dp-land", dark = true, ClockSettings(secondZoneEnabled = true, secondZoneId = "Asia/Tokyo"))
+    @Test fun weatherRain() = shoot("wetter_regen", "w891dp-h411dp-land", dark = true, ClockSettings(showWeather = true),
+        info = InfoData(battery, WeatherInfo(8, WeatherKind.RAIN)))
+    @Test fun weatherSnow() = shoot("wetter_schnee", "w891dp-h411dp-land", dark = true, ClockSettings(showWeather = true),
+        info = InfoData(battery, WeatherInfo(-2, WeatherKind.SNOW)))
+    @Test fun weatherSun() = shoot("wetter_sonne", "w891dp-h411dp-land", dark = false, ClockSettings(showWeather = true),
+        info = InfoData(battery, WeatherInfo(24, WeatherKind.CLEAR)))
+    @Test fun weatherThunder() = shoot("wetter_gewitter", "w891dp-h411dp-land", dark = true, ClockSettings(showWeather = true),
+        info = InfoData(battery, WeatherInfo(17, WeatherKind.THUNDER)))
+    @Test fun weatherFog() = shoot("wetter_nebel", "w891dp-h411dp-land", dark = true, ClockSettings(showWeather = true),
+        info = InfoData(battery, WeatherInfo(1, WeatherKind.FOG)))
+    @Test fun eventAllDayTomorrow() = shoot("termin_morgen_ganztags", "w891dp-h411dp-land", dark = true, ClockSettings(showNextEvent = true),
+        info = InfoData(battery, nextEvent = CalendarEvent("Geburtstag Anna", LocalDateTime(2026, 12, 10, 0, 0), allDay = true)))
+    @Test fun notificationDot() = shoot("benachrichtigungs_punkt", "w891dp-h411dp-land", dark = true, ClockSettings(showNotificationDot = true),
+        info = InfoData(battery, notificationCount = 2))
+    @Test fun nightMode() = shoot("nachtmodus", "w891dp-h411dp-land", dark = true, ClockSettings(nightMode = true), night = true)
+    @Test fun nightModeAnalog() = shoot("nachtmodus_analog", "w891dp-h411dp-land", dark = true, ClockSettings(nightMode = true, analog = true), night = true)
+    @Test fun blueFilterDark() = shoot("blaufilter_dunkel", "w891dp-h411dp-land", dark = true, ClockSettings(blueFilter = true))
+    @Test fun blueFilterLight() = shoot("blaufilter_hell", "w891dp-h411dp-land", dark = false, ClockSettings(blueFilter = true))
+    @Test fun nightAndBlue() = shoot("nachtmodus_und_blaufilter", "w891dp-h411dp-land", dark = true, ClockSettings(nightMode = true, blueFilter = true), night = true)
+    @Test fun customSchemeDark() = shoot("eigenes_farbschema_dunkel", "w891dp-h411dp-land", dark = true, allOn, info = allInfo,
+        colors = ColorSchemeJson.parse(NACHTBLAU).colors(true))
+    @Test fun customSchemeLight() = shoot("eigenes_farbschema_hell", "w411dp-h891dp-port", dark = false, allOn.copy(analog = true), info = allInfo,
+        colors = ColorSchemeJson.parse(NACHTBLAU).colors(false))
+
+    @Test fun customFont() {
+        RuntimeEnvironment.setQualifiers("w891dp-h411dp-land")
+        compose.setContent {
+            CompositionLocalProvider(LocalCustomFont provides FontFamily(Font(File(HAND_FONT)))) {
+                ClockScreen(now, ClockSettings(font = ClockFont.CUSTOM, customFontFile = "x.ttf", burnInProtection = false),
+                    InfoData(battery), BuiltInSchemes.grayscale.colors(true))
+            }
+        }
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "eigene_schrift.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test fun widget() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val density = context.resources.displayMetrics.density
+        val root = FrameLayout(context)
+        LayoutInflater.from(context).inflate(R.layout.widget_clock, root, true)
+        val w = (300 * density).toInt()
+        val h = (160 * density).toInt()
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, w, h)
+        // TextClock setzt seinen Text erst im laufenden System; für das Bild feste Werte.
+        root.findViewById<android.widget.TextView>(R.id.widget_time).text = "18:42"
+        root.findViewById<android.widget.TextView>(R.id.widget_date).text = "Mittwoch, 9. Dezember"
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, w, h)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(0xFF5B7C99.toInt()) // Beispiel-Hintergrundbild
+        root.draw(canvas)
+        File(File("build/screenshots").apply { mkdirs() }, "widget.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    private companion object {
+        const val HAND_FONT = "../shared/src/commonMain/composeResources/font/hand_500.ttf"
+        val NACHTBLAU = """
+            {
+              "formatVersion": 1, "id": "nachtblau", "name": "Nachtblau",
+              "light": { "background": "#F4F6FA", "time": "#1B2A41", "secondary": "#5A6B85", "accent": "#3A6EA5" },
+              "dark":  { "background": "#000000", "time": "#C9D6EA", "secondary": "#7D8DA6", "accent": "#6FA3DB" }
+            }
+        """.trimIndent()
+    }
 }

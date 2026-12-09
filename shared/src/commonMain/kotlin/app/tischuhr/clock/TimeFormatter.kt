@@ -1,6 +1,9 @@
 package app.tischuhr.clock
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
@@ -32,9 +35,26 @@ object TimeFormatter {
 
     fun amPm(t: LocalDateTime): String = if (t.hour < 12) "AM" else "PM"
 
-    /** z. B. "Mittwoch, 9. Dezember 2026". */
-    fun date(d: LocalDate): String =
-        "${weekdays.getValue(d.dayOfWeek)}, ${d.day}. ${months[d.month.ordinal]} ${d.year}"
+    /** z. B. "Mittwoch, 9. Dezember 2026", optional ohne Wochentag und/oder mit "KW 50". */
+    fun date(d: LocalDate, weekday: Boolean = true, weekNumber: Boolean = false): String {
+        val base = "${d.day}. ${months[d.month.ordinal]} ${d.year}"
+        val withDay = if (weekday) "${weekdays.getValue(d.dayOfWeek)}, $base" else base
+        return if (weekNumber) "$withDay · KW ${isoWeek(d)}" else withDay
+    }
+
+    /** Wochentag allein, z. B. "Mittwoch". */
+    fun weekday(d: LocalDate): String = weekdays.getValue(d.dayOfWeek)
+
+    /** ISO-8601-Kalenderwoche (Woche mit dem ersten Donnerstag ist KW 1). */
+    fun isoWeek(d: LocalDate): Int {
+        val dayOfWeek = d.dayOfWeek.isoDayNumber // 1 = Montag
+        val thursday = d.plus(4 - dayOfWeek, DateTimeUnit.DAY)
+        return (thursday.dayOfYear - 1) / 7 + 1
+    }
+
+    /** z. B. "14:30" bzw. "2:30 PM". */
+    fun shortTime(t: LocalDateTime, use24Hour: Boolean): String =
+        time(t, use24Hour, showSeconds = false) + if (use24Hour) "" else " " + amPm(t)
 
     /**
      * Platzhalter mit gleicher Zeichenanzahl, damit die Schriftgröße sich nicht

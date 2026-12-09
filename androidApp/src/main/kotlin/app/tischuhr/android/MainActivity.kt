@@ -1,27 +1,56 @@
 package app.tischuhr.android
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import app.tischuhr.TischuhrApp
+import app.tischuhr.platform.ActivityHost
 import app.tischuhr.platform.AndroidPlatformServices
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), ActivityHost {
+
+    private lateinit var services: AndroidPlatformServices
+    private var onFilePicked: ((Uri) -> Unit)? = null
+
+    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        services.onPermissionsMaybeChanged()
+    }
+
+    private val fileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val callback = onFilePicked
+        onFilePicked = null
+        if (uri != null) callback?.invoke(uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         hideSystemBars()
 
-        val services = AndroidPlatformServices(this, window)
+        services = AndroidPlatformServices(this, window, host = this)
         val repository = AndroidPlatformServices.settingsRepository(this)
         setContent {
             TischuhrApp(services = services, repository = repository)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Nach Rückkehr aus den Systemeinstellungen (z. B. Benachrichtigungszugriff) neu prüfen.
+        services.onPermissionsMaybeChanged()
+    }
+
+    override fun requestPermission(permission: String) = permissionLauncher.launch(permission)
+
+    override fun pickFile(mimeTypes: Array<String>, onPicked: (Uri) -> Unit) {
+        onFilePicked = onPicked
+        fileLauncher.launch(mimeTypes)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

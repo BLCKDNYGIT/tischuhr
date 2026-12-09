@@ -16,6 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +30,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import app.tischuhr.clock.ClockScreen
+import app.tischuhr.clock.InfoData
+import app.tischuhr.clock.LocalCustomFont
+import app.tischuhr.clock.ScreenFilters
+import app.tischuhr.platform.CalendarEvent
+import app.tischuhr.platform.WeatherInfo
+import app.tischuhr.settings.ClockFont
+import app.tischuhr.theme.ColorSchemeJson
+import app.tischuhr.ui.SettingsActions
+import kotlinx.coroutines.flow.flowOf
 import app.tischuhr.clock.clockTicks
 import app.tischuhr.clock.currentLocalDateTime
 import app.tischuhr.platform.PlatformServices
@@ -60,8 +71,15 @@ fun TischuhrApp(
         return
     }
 
-    val registry = remember(services) { ThemeRegistry(services.extraSchemeProviders) }
-    val dark = when (current.themeMode) {
+    // Wird nach einem Import hochgezählt, damit neue Farbschemata und Schriften geladen werden.
+    var importVersion by remember { mutableIntStateOf(0) }
+    val registry = remember(services, importVersion) { ThemeRegistry(services.extraSchemeProviders) }
+
+    val now by remember(current.showSeconds) { clockTicks(current.showSeconds) }
+        .collectAsState(initial = currentLocalDateTime())
+    val night = current.isNight(now.hour)
+
+    val dark = night || when (current.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
@@ -74,9 +92,22 @@ fun TischuhrApp(
 
     LaunchedEffect(current.keepScreenOn) { services.setKeepScreenOn(current.keepScreenOn) }
 
-    val now by remember(current.showSeconds) { clockTicks(current.showSeconds) }
-        .collectAsState(initial = currentLocalDateTime())
     val battery by services.battery.collectAsState(initial = null)
+    val permissionVersion by services.permissionChanges.collectAsState(initial = 0)
+    val weather by remember(current.showWeather, current.weatherCity) {
+        if (current.showWeather && current.weatherCity.isNotBlank()) services.weather(current.weatherCity) else flowOf(null)
+    }.collectAsState(initial = null as WeatherInfo?)
+    val nextEvent by remember(current.showNextEvent, permissionVersion) {
+        if (current.showNextEvent) services.nextCalendarEvent else flowOf(null)
+    }.collectAsState(initial = null as CalendarEvent?)
+    val notificationCount by remember(current.showNotificationDot) {
+        if (current.showNotificationDot) services.notificationCount else flowOf(0)
+    }.collectAsState(initial = 0)
+    val info = InfoData(battery, weather, nextEvent, notificationCount)
+
+    val customFont = remember(current.customFontFile, importVersion) {
+        current.customFontFile.takeIf { it.isNotEmpty() }?.let { services.loadImportedFont(it) }
+    }
 
     var showSettings by rememberSaveable { mutableStateOf(false) }
     // Antippen blendet nur das Zahnrad ein; erst ein Tipp darauf öffnet die Einstellungen.
@@ -92,6 +123,49 @@ fun TischuhrApp(
         scope.launch { repository.update(transform) }
     }
 
+    var importMessage by remember { mutableStateOf<String?>(null) }
+    val actions = SettingsActions(
+        supportsImport = services.supportsImport,
+        supportsWidget = services.supportsWidget,
+        // permissionVersion lesen, damit sich die Hinweise nach Rückkehr aus den Systemeinstellungen aktualisieren.
+        hasCalendarPermission = permissionVersion >= 0 && services.hasCalendarPermission,
+        hasNotificationAccess = permissionVersion >= 0 && services.hasNotificationAccess,
+        importMessage = importMessage,
+        importScheme = {
+            services.pickFile(listOf("application/json", "text/plain", "application/octet-stream")) { file ->
+                importMessage = try {
+                    val scheme = ColorSchemeJson.parse(file.bytes.decodeToString())
+                    services.storeImportedFile("schemes", scheme.id + ".json", file.bytes)
+                    importVersion++
+                    onChange { it.copy(schemeId = scheme.id) }
+                    "Farbschema „${scheme.name}“ importiert."
+                } catch (e: Exception) {
+                    "Kein gültiges Farbschema: ${e.message}"
+                }
+            }
+        },
+        importFont = {
+            services.pickFile(listOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/octet-stream")) { file ->
+                val ext = file.name.substringAfterLast('.', "").lowercase()
+                importMessage = if (ext !in setOf("ttf", "otf")) {
+                    "Bitte eine TTF- oder OTF-Datei wählen."
+                } else {
+                    val stored = services.storeImportedFile("fonts", file.name, file.bytes)
+                    if (services.loadImportedFont(stored) == null) {
+                        "Die Schrift „${file.name}“ konnte nicht gelesen werden."
+                    } else {
+                        importVersion++
+                        onChange { it.copy(font = ClockFont.CUSTOM, customFontFile = stored) }
+                        "Schrift „${stored.substringBeforeLast('.')}“ importiert."
+                    }
+                }
+            }
+        },
+        requestCalendarPermission = services::requestCalendarPermission,
+        openNotificationAccess = services::openNotificationAccessSettings,
+    )
+
+    CompositionLocalProvider(LocalCustomFont provides customFont) {
     MaterialTheme(colorScheme = materialColors(colors, dark)) {
         Box(Modifier.fillMaxSize()) {
             val clickModifier = if (interactive) {
@@ -105,10 +179,11 @@ fun TischuhrApp(
             ClockScreen(
                 now = now,
                 settings = current,
-                battery = battery,
+                info = info,
                 colors = colors,
                 modifier = clickModifier,
             )
+            ScreenFilters(night = night, blueFilter = current.blueFilter)
 
             if (interactive) {
                 AnimatedVisibility(
@@ -128,11 +203,16 @@ fun TischuhrApp(
                 SettingsDialog(
                     settings = current,
                     schemes = registry.available,
+                    actions = actions,
                     onChange = onChange,
-                    onDismiss = { showSettings = false },
+                    onDismiss = {
+                        showSettings = false
+                        importMessage = null
+                    },
                 )
             }
         }
+    }
     }
 }
 

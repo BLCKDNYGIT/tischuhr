@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Nur für das Wetter (Open-Meteo), wenn es eingeschaltet ist. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Nur für "Nächster Termin"; wird erst beim Einschalten angefragt. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -33,5 +38,29 @@
                 android:name="android.service.dream"
                 android:resource="@xml/dream" />
         </service>
+
+        <!-- Benachrichtigungs-Punkt: zählt nur, liest keine Inhalte. -->
+        <service
+            android:name="app.tischuhr.platform.TischuhrNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Startbildschirm-Widget (Pro) -->
+        <receiver
+            android:name=".ClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_info" />
+        </receiver>
     </application>
 </manifest>

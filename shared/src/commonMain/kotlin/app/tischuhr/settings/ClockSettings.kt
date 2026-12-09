@@ -11,6 +11,7 @@ enum class ClockFont(val label: String) {
     SERIF("Serif"),
     MONO("Monospace"),
     HANDWRITING("Handschrift"),
+    CUSTOM("Eigene Schrift"),
 }
 
 /** Größe der Uhrzeit bzw. des Zifferblatts, relativ zur maximal möglichen Größe. */
@@ -42,17 +43,43 @@ enum class ClockWeight(val label: String) {
 }
 
 data class ClockSettings(
+    // Uhrzeit
     val analog: Boolean = false,
     val size: ClockSize = ClockSize.LARGE,
-    val dial: DialStyle = DialStyle.CLASSIC,
-    val showDate: Boolean = true,
-    val showBattery: Boolean = true,
     val showSeconds: Boolean = false,
     val use24Hour: Boolean = true,
+    val showDate: Boolean = true,
+    val showWeekday: Boolean = true,
+    val showWeekNumber: Boolean = false,
+    val showBattery: Boolean = true,
+    val secondZoneEnabled: Boolean = false,
+    val secondZoneId: String = "America/New_York",
+
+    // Aussehen
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val schemeId: String = BuiltInSchemes.GRAYSCALE_ID,
+    val dial: DialStyle = DialStyle.CLASSIC,
+    val font: ClockFont = ClockFont.STANDARD,
+    val customFontFile: String = "",
+    val weight: ClockWeight = ClockWeight.LIGHT,
+
+    // Funktionen
     val keepScreenOn: Boolean = true,
     val burnInProtection: Boolean = true,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val font: ClockFont = ClockFont.STANDARD,
-    val weight: ClockWeight = ClockWeight.LIGHT,
-    val schemeId: String = BuiltInSchemes.GRAYSCALE_ID,
-)
+    val nightMode: Boolean = false,
+    val nightStartHour: Int = 22,
+    val nightEndHour: Int = 7,
+    val blueFilter: Boolean = false,
+    val showNextEvent: Boolean = false,
+    val showWeather: Boolean = false,
+    val weatherCity: String = "Berlin",
+    val showNotificationDot: Boolean = false,
+) {
+    /** Liegt [hour] im Nachtzeitraum? Der Zeitraum darf über Mitternacht gehen. */
+    fun isNight(hour: Int): Boolean = when {
+        !nightMode -> false
+        nightStartHour == nightEndHour -> true
+        nightStartHour < nightEndHour -> hour in nightStartHour until nightEndHour
+        else -> hour >= nightStartHour || hour < nightEndHour
+    }
+}

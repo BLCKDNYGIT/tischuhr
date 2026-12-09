@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,7 +32,10 @@ fun SettingsDialog(
     schemes: List<ColorSchemeProvider>,
     onChange: ((ClockSettings) -> ClockSettings) -> Unit,
     onDismiss: () -> Unit,
+    actions: SettingsActions = SettingsActions(),
+    initialTab: SettingsTab = SettingsTab.CLOCK,
 ) {
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier
@@ -47,10 +55,19 @@ fun SettingsDialog(
                     Text("Einstellungen", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     TextButton(onClick = onDismiss) { Text("Fertig") }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                PrimaryTabRow(
+                    selectedTabIndex = tab.ordinal,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    SettingsTab.entries.forEach { t ->
+                        Tab(selected = tab == t, onClick = { tab = t }, text = { Text(t.label) })
+                    }
+                }
                 SettingsContent(
+                    tab = tab,
                     settings = settings,
                     schemes = schemes,
+                    actions = actions,
                     onChange = onChange,
                     modifier = Modifier.weight(1f, fill = false),
                 )
