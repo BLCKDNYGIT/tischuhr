@@ -16,6 +16,7 @@ kotlin {
         }
         minSdk = libs.versions.android.minSdk.get().toInt()
         withHostTest {}
+        androidResources { enable = true }
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -31,6 +32,7 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.material3)
+            implementation(libs.compose.components.resources)
             implementation(libs.jetbrains.lifecycle.runtime.compose)
             implementation(libs.datastore.preferences.core)
             implementation(libs.kotlinx.coroutines.core)
@@ -44,4 +46,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines.android)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "app.tischuhr.resources"
+    publicResClass = false
 }

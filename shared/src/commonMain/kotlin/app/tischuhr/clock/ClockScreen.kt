@@ -87,10 +87,10 @@ fun ClockScreen(
             val landscape = maxWidth > maxHeight
 
             val family = settings.font.fontFamily()
-            val timeStyle = remember(settings.font, settings.weight) {
+            val timeStyle = remember(family, settings.weight) {
                 baseTimeStyle.copy(fontFamily = family, fontWeight = settings.weight.fontWeight())
             }
-            val secondaryStyle = remember(settings.font) { baseSecondaryStyle.copy(fontFamily = family) }
+            val secondaryStyle = remember(family) { baseSecondaryStyle.copy(fontFamily = family) }
 
             val time = TimeFormatter.time(now, settings.use24Hour, settings.showSeconds)
             val secondaryParts = buildList {

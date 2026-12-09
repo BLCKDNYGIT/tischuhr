@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 
 /** Breite zu Höhe des Symbols. */
-const val BATTERY_ICON_ASPECT = 1.9f
+const val BATTERY_ICON_ASPECT = 1.55f
 
 /**
  * Schlichtes, liegendes Batteriesymbol: Umriss mit Pluspol, Füllung nach Ladestand.
@@ -66,12 +66,12 @@ fun DrawScope.drawBattery(percent: Int, charging: Boolean, color: Color, backgro
     if (charging) {
         val cx = left + bodyW / 2f
         val cy = top + h / 2f
-        val bh = h * 0.84f
+        val bh = h * 0.92f
         val bw = bh * 0.62f
         val x0 = cx - bw / 2f
         val y0 = cy - bh / 2f
-        // Klassischer Blitz, Punkte im Einheitsquadrat
-        val points = listOf(0.62f to 0f, 0.08f to 0.58f, 0.46f to 0.58f, 0.36f to 1f, 0.92f to 0.4f, 0.54f to 0.4f)
+        // Aufrechter Blitz, Punkte im Einheitsquadrat
+        val points = listOf(0.5f to 0f, 0.12f to 0.56f, 0.44f to 0.56f, 0.5f to 1f, 0.88f to 0.44f, 0.56f to 0.44f)
         val bolt = Path().apply {
             points.forEachIndexed { i, (px, py) ->
                 if (i == 0) moveTo(x0 + px * bw, y0 + py * bh) else lineTo(x0 + px * bw, y0 + py * bh)
