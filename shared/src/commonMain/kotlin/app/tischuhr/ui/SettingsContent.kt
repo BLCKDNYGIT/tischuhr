@@ -1,0 +1,117 @@
+package app.tischuhr.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.tischuhr.settings.ClockSettings
+import app.tischuhr.settings.ThemeMode
+import app.tischuhr.theme.ColorSchemeProvider
+
+@Composable
+fun SettingsContent(
+    settings: ClockSettings,
+    schemes: List<ColorSchemeProvider>,
+    onChange: ((ClockSettings) -> ClockSettings) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("Einstellungen", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+
+        SectionTitle("Anzeige")
+        SwitchRow("Datum anzeigen", settings.showDate) { v -> onChange { it.copy(showDate = v) } }
+        SwitchRow("Akkustand anzeigen", settings.showBattery) { v -> onChange { it.copy(showBattery = v) } }
+        SwitchRow("Sekunden anzeigen", settings.showSeconds) { v -> onChange { it.copy(showSeconds = v) } }
+        SwitchRow("24-Stunden-Format", settings.use24Hour) { v -> onChange { it.copy(use24Hour = v) } }
+
+        SectionTitle("Modus")
+        val modes = listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Hell", ThemeMode.DARK to "Dunkel")
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            modes.forEachIndexed { index, (mode, label) ->
+                SegmentedButton(
+                    selected = settings.themeMode == mode,
+                    onClick = { onChange { it.copy(themeMode = mode) } },
+                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                ) { Text(label) }
+            }
+        }
+
+        SectionTitle("Farbschema")
+        schemes.forEach { provider ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onChange { it.copy(schemeId = provider.id) } }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(
+                    selected = settings.schemeId == provider.id,
+                    onClick = { onChange { it.copy(schemeId = provider.id) } },
+                )
+                Text(provider.displayName, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+
+        SectionTitle("Bildschirm")
+        SwitchRow("Bildschirm anlassen", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
+        SwitchRow(
+            "Einbrennschutz",
+            settings.burnInProtection,
+            hint = "Verschiebt die Anzeige jede Minute leicht; im Dunkelmodus reines Schwarz.",
+        ) { v -> onChange { it.copy(burnInProtection = v) } }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, hint: String? = null, onChecked: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onChecked(!checked) }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (hint != null) {
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Switch(checked = checked, onCheckedChange = onChecked)
+    }
+}

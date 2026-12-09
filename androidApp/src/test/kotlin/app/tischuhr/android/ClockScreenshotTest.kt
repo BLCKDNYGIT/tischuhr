@@ -1,0 +1,54 @@
+package app.tischuhr.android
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.tischuhr.clock.ClockScreen
+import app.tischuhr.platform.BatteryState
+import app.tischuhr.settings.ClockSettings
+import app.tischuhr.theme.BuiltInSchemes
+import kotlinx.datetime.LocalDateTime
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Rendert die Uhr in verschiedenen Bildschirmgrößen als PNG nach
+ * androidApp/build/screenshots/, damit man das Layout ohne Gerät prüfen kann.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class ClockScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val now = LocalDateTime(2026, 12, 9, 18, 42, 7)
+    private val battery = BatteryState(percent = 76, charging = true)
+
+    private fun shoot(name: String, qualifiers: String, dark: Boolean, settings: ClockSettings = ClockSettings()) {
+        RuntimeEnvironment.setQualifiers(qualifiers)
+        compose.setContent {
+            ClockScreen(now, settings.copy(burnInProtection = false), battery, BuiltInSchemes.grayscale.colors(dark))
+        }
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun phonePortraitDark() = shoot("phone_portrait_dark", "w411dp-h891dp-port", dark = true)
+    @Test fun phoneLandscapeLight() = shoot("phone_landscape_light", "w891dp-h411dp-land", dark = false)
+    @Test fun phoneLandscapeSeconds() =
+        shoot("phone_landscape_seconds_12h", "w891dp-h411dp-land", dark = true, ClockSettings(showSeconds = true, use24Hour = false))
+    @Test fun tabletLandscapeDark() = shoot("tablet_landscape_dark", "w1280dp-h800dp-land", dark = true)
+    @Test fun tabletPortraitLight() = shoot("tablet_portrait_light", "w800dp-h1280dp-port", dark = false)
+    @Test fun timeOnly() =
+        shoot("phone_portrait_time_only", "w411dp-h891dp-port", dark = true, ClockSettings(showDate = false, showBattery = false))
+}
