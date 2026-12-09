@@ -25,6 +25,7 @@ import app.tischuhr.clock.fontFamily
 import app.tischuhr.clock.fontWeight
 import app.tischuhr.settings.ClockFont
 import app.tischuhr.settings.ClockSettings
+import app.tischuhr.settings.ClockSize
 import app.tischuhr.settings.ClockWeight
 import app.tischuhr.settings.DialStyle
 import app.tischuhr.settings.ThemeMode
@@ -49,6 +50,16 @@ fun SettingsContent(
             settings.analog,
             hint = if (settings.analog) "Zeiger-Uhr" else "Digitale Ziffern",
         ) { v -> onChange { it.copy(analog = v) } }
+        Text("Größe", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            ClockSize.entries.forEachIndexed { index, size ->
+                SegmentedButton(
+                    selected = settings.size == size,
+                    onClick = { onChange { it.copy(size = size) } },
+                    shape = SegmentedButtonDefaults.itemShape(index, ClockSize.entries.size),
+                ) { Text(size.label) }
+            }
+        }
         if (settings.analog) {
             SectionTitle("Zifferblatt")
             DialStyle.entries.forEach { style ->

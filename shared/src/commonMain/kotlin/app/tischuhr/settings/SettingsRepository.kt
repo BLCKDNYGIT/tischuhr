@@ -19,6 +19,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { p ->
             val n = transform(p.toSettings())
             p[ANALOG] = n.analog
+            p[SIZE] = n.size.name
             p[DIAL] = n.dial.name
             p[SHOW_DATE] = n.showDate
             p[SHOW_BATTERY] = n.showBattery
@@ -37,6 +38,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val d = ClockSettings()
         return ClockSettings(
             analog = this[ANALOG] ?: d.analog,
+            size = this[SIZE]?.let { v -> ClockSize.entries.firstOrNull { it.name == v } } ?: d.size,
             dial = this[DIAL]?.let { v -> DialStyle.entries.firstOrNull { it.name == v } } ?: d.dial,
             showDate = this[SHOW_DATE] ?: d.showDate,
             showBattery = this[SHOW_BATTERY] ?: d.showBattery,
@@ -55,6 +57,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         const val FILE_NAME = "tischuhr.preferences_pb"
 
         private val DIAL = stringPreferencesKey("dial")
+        private val SIZE = stringPreferencesKey("size")
         private val ANALOG = booleanPreferencesKey("analog")
         private val SHOW_DATE = booleanPreferencesKey("show_date")
         private val SHOW_BATTERY = booleanPreferencesKey("show_battery")

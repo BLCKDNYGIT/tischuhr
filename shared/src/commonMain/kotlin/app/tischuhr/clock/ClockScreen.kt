@@ -124,21 +124,21 @@ fun ClockScreen(
                 else -> 0.5f
             }
             val timeSample = TimeFormatter.layoutSample(time)
-            val timeSize = remember(timeSample, timeMaxW, timeMaxH, timeStyle) {
-                fitFontSize(measurer, timeSample, timeStyle, timeMaxW, timeMaxH, density)
+            val timeSize = remember(timeSample, timeMaxW, timeMaxH, timeStyle, settings.size) {
+                (fitFontSize(measurer, timeSample, timeStyle, timeMaxW, timeMaxH, density).value * settings.size.scale).sp
             }
 
             // Nebentext proportional zur Uhrzeit, aber so, dass jede Zeile in die Breite passt.
             // Für die Größenberechnung steht das Symbol als zwei Ziffern Platz.
             val longestLine = secondaryLines.map { it.replace(BATTERY_MARKER.toString(), "00") }
                 .maxByOrNull { it.length } ?: ""
-            val secondarySize = remember(longestLine, timeSize, timeMaxW, secondaryStyle) {
+            val secondarySize = remember(longestLine, timeSize, timeMaxW, secondaryStyle, settings.size) {
                 val proportional = timeSize.value * 0.14f
                 if (longestLine.isEmpty()) {
                     proportional.sp
                 } else {
                     val fit = fitFontSize(measurer, longestLine, secondaryStyle, timeMaxW, heightPx * 0.12f, density)
-                    min(proportional, fit.value).coerceAtLeast(12f).sp
+                    (min(proportional, fit.value).coerceAtLeast(12f) + settings.size.secondaryExtraSp).sp
                 }
             }
 
