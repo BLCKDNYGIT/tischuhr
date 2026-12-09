@@ -66,6 +66,8 @@ class ClockScreenshotTest {
         shoot("font_serif_thin", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.SERIF, weight = ClockWeight.THIN))
     @Test fun fontMonoBold() =
         shoot("font_mono_bold", "w891dp-h411dp-land", dark = false, ClockSettings(font = ClockFont.MONO, weight = ClockWeight.BOLD))
+    @Test fun fontModernThin() =
+        shoot("font_modern_thin", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.MODERN, weight = ClockWeight.THIN))
     @Test fun fontHandwriting() =
         shoot("font_handwriting", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.HANDWRITING, weight = ClockWeight.REGULAR))
 

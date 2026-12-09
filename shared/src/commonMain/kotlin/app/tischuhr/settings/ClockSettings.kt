@@ -6,7 +6,8 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Schriftfamilien, die auf Android und iOS ohne Zusatzdateien verfügbar sind. */
 enum class ClockFont(val label: String) {
-    STANDARD("Standard"),
+    STANDARD("Standard (System)"),
+    MODERN("Modern"),
     SERIF("Serif"),
     MONO("Monospace"),
     HANDWRITING("Handschrift"),
