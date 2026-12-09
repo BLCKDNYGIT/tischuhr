@@ -10,6 +10,7 @@ import app.tischuhr.clock.ClockScreen
 import app.tischuhr.platform.BatteryState
 import app.tischuhr.settings.ClockFont
 import app.tischuhr.settings.ClockSettings
+import app.tischuhr.settings.ClockSize
 import app.tischuhr.settings.ClockWeight
 import app.tischuhr.settings.DialStyle
 import app.tischuhr.theme.ThemeRegistry
@@ -117,6 +118,16 @@ class ClockScreenshotTest {
     private fun dial(style: DialStyle) =
         shoot("dial_${style.name.lowercase()}", "w891dp-h411dp-land", dark = true,
             ClockSettings(analog = true, dial = style, showSeconds = true))
+
+    @Test fun sizeLargeDigitalLand() = shoot("size_large_digital_land", "w891dp-h411dp-land", dark = true, ClockSettings(size = ClockSize.LARGE))
+    @Test fun sizeLargeDigitalPort() = shoot("size_large_digital_port", "w411dp-h891dp-port", dark = true, ClockSettings(size = ClockSize.LARGE))
+    @Test fun sizeLargeAnalogLand() = shoot("size_large_analog_land", "w891dp-h411dp-land", dark = true, ClockSettings(size = ClockSize.LARGE, analog = true))
+    @Test fun sizeMediumDigitalLand() = shoot("size_medium_digital_land", "w891dp-h411dp-land", dark = true, ClockSettings(size = ClockSize.MEDIUM))
+    @Test fun sizeMediumDigitalPort() = shoot("size_medium_digital_port", "w411dp-h891dp-port", dark = true, ClockSettings(size = ClockSize.MEDIUM))
+    @Test fun sizeMediumAnalogLand() = shoot("size_medium_analog_land", "w891dp-h411dp-land", dark = true, ClockSettings(size = ClockSize.MEDIUM, analog = true))
+    @Test fun sizeSmallDigitalLand() = shoot("size_small_digital_land", "w891dp-h411dp-land", dark = true, ClockSettings(size = ClockSize.SMALL))
+    @Test fun sizeSmallDigitalPort() = shoot("size_small_digital_port", "w411dp-h891dp-port", dark = true, ClockSettings(size = ClockSize.SMALL))
+    @Test fun sizeSmallAnalogLand() = shoot("size_small_analog_land", "w891dp-h411dp-land", dark = true, ClockSettings(size = ClockSize.SMALL, analog = true))
 
     @Test fun timeOnly() =
         shoot("phone_portrait_time_only", "w411dp-h891dp-port", dark = true, ClockSettings(showDate = false, showBattery = false))

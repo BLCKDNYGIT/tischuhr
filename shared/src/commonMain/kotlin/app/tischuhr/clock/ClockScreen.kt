@@ -124,8 +124,8 @@ fun ClockScreen(
                 else -> 0.5f
             }
             val timeSample = TimeFormatter.layoutSample(time)
-            val timeSize = remember(timeSample, timeMaxW, timeMaxH, timeStyle) {
-                fitFontSize(measurer, timeSample, timeStyle, timeMaxW, timeMaxH, density)
+            val timeSize = remember(timeSample, timeMaxW, timeMaxH, timeStyle, settings.size) {
+                (fitFontSize(measurer, timeSample, timeStyle, timeMaxW, timeMaxH, density).value * settings.size.scale).sp
             }
 
             // Nebentext proportional zur Uhrzeit, aber so, dass jede Zeile in die Breite passt.

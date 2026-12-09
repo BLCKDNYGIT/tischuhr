@@ -13,6 +13,13 @@ enum class ClockFont(val label: String) {
     HANDWRITING("Handschrift"),
 }
 
+/** Größe der Uhrzeit bzw. des Zifferblatts, relativ zur maximal möglichen Größe. */
+enum class ClockSize(val label: String, val scale: Float) {
+    LARGE("Groß", 1f),
+    MEDIUM("Mittel", 0.75f),
+    SMALL("Klein", 0.55f),
+}
+
 /** Zifferblatt-Designs der analogen Uhr. */
 enum class DialStyle(val label: String) {
     CLASSIC("Klassisch"),
@@ -35,6 +42,7 @@ enum class ClockWeight(val label: String) {
 
 data class ClockSettings(
     val analog: Boolean = false,
+    val size: ClockSize = ClockSize.LARGE,
     val dial: DialStyle = DialStyle.CLASSIC,
     val showDate: Boolean = true,
     val showBattery: Boolean = true,
