@@ -14,10 +14,11 @@ enum class ClockFont(val label: String) {
 }
 
 /** Größe der Uhrzeit bzw. des Zifferblatts, relativ zur maximal möglichen Größe. */
-enum class ClockSize(val label: String, val scale: Float) {
-    LARGE("Groß", 1f),
-    MEDIUM("Mittel", 0.75f),
-    SMALL("Klein", 0.55f),
+enum class ClockSize(val label: String, val scale: Float, val secondaryExtraSp: Float) {
+    LARGE("Groß", 1f, 0f),
+    MEDIUM("Mittel", 0.75f, 0f),
+    // Datum und Akku bei Klein etwas größer, damit sie gut lesbar bleiben (Wunsch Daniel).
+    SMALL("Klein", 0.55f, 2f),
 }
 
 /** Zifferblatt-Designs der analogen Uhr. */

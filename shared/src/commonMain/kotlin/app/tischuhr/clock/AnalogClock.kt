@@ -200,13 +200,13 @@ internal fun AnalogClockLayout(
         if (battery != null && settings.showBattery) add("$BATTERY_MARKER ${battery.percent} %")
     }
     val longest = lines.map { it.replace(BATTERY_MARKER.toString(), "00") }.maxByOrNull { it.length } ?: ""
-    val textSize = remember(longest, textAreaW, dialPx, secondaryStyle) {
+    val textSize = remember(longest, textAreaW, dialPx, secondaryStyle, settings.size) {
         val proportional = dialPx / density.density * 0.075f
         if (longest.isEmpty()) {
             proportional.sp
         } else {
             val fit = fitFontSize(measurer, longest, secondaryStyle, textAreaW * 0.9f, heightPx * 0.1f, density)
-            min(proportional, fit.value).coerceAtLeast(12f).sp
+            (min(proportional, fit.value).coerceAtLeast(12f) + settings.size.secondaryExtraSp).sp
         }
     }
     val inline = batteryInlineContent(battery, colors)
