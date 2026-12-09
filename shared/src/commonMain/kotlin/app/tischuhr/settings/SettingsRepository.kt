@@ -25,6 +25,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             p[KEEP_SCREEN_ON] = n.keepScreenOn
             p[BURN_IN] = n.burnInProtection
             p[THEME_MODE] = n.themeMode.name
+            p[FONT] = n.font.name
+            p[WEIGHT] = n.weight.name
             p[SCHEME_ID] = n.schemeId
         }
     }
@@ -40,6 +42,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             burnInProtection = this[BURN_IN] ?: d.burnInProtection,
             themeMode = this[THEME_MODE]?.let { v -> ThemeMode.entries.firstOrNull { it.name == v } } ?: d.themeMode,
             schemeId = this[SCHEME_ID] ?: d.schemeId,
+            font = this[FONT]?.let { v -> ClockFont.entries.firstOrNull { it.name == v } } ?: d.font,
+            weight = this[WEIGHT]?.let { v -> ClockWeight.entries.firstOrNull { it.name == v } } ?: d.weight,
         )
     }
 
@@ -54,6 +58,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val BURN_IN = booleanPreferencesKey("burn_in_protection")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         private val SCHEME_ID = stringPreferencesKey("scheme_id")
+        private val FONT = stringPreferencesKey("font")
+        private val WEIGHT = stringPreferencesKey("weight")
 
         /** Legt den DataStore an. Pro Prozess nur einmal aufrufen! */
         fun create(absolutePath: String): SettingsRepository =

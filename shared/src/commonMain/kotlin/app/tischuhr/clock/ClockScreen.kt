@@ -39,13 +39,12 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-private val timeStyle = TextStyle(
-    fontWeight = FontWeight.Light,
+private val baseTimeStyle = TextStyle(
     fontFeatureSettings = "tnum",
     letterSpacing = (-0.02).em,
     textAlign = TextAlign.Center,
 )
-private val secondaryStyle = TextStyle(
+private val baseSecondaryStyle = TextStyle(
     fontWeight = FontWeight.Normal,
     fontFeatureSettings = "tnum",
     textAlign = TextAlign.Center,
@@ -70,6 +69,12 @@ fun ClockScreen(
             val widthPx = constraints.maxWidth.toFloat()
             val heightPx = constraints.maxHeight.toFloat()
             val landscape = maxWidth > maxHeight
+
+            val family = settings.font.fontFamily()
+            val timeStyle = remember(settings.font, settings.weight) {
+                baseTimeStyle.copy(fontFamily = family, fontWeight = settings.weight.fontWeight())
+            }
+            val secondaryStyle = remember(settings.font) { baseSecondaryStyle.copy(fontFamily = family) }
 
             val time = TimeFormatter.time(now, settings.use24Hour, settings.showSeconds)
             val secondaryParts = buildList {
@@ -97,13 +102,13 @@ fun ClockScreen(
                 else -> 0.5f
             }
             val timeSample = TimeFormatter.layoutSample(time)
-            val timeSize = remember(timeSample, timeMaxW, timeMaxH) {
+            val timeSize = remember(timeSample, timeMaxW, timeMaxH, timeStyle) {
                 fitFontSize(measurer, timeSample, timeStyle, timeMaxW, timeMaxH, density)
             }
 
             // Nebentext proportional zur Uhrzeit, aber so, dass jede Zeile in die Breite passt.
             val longestLine = secondaryLines.maxByOrNull { it.length } ?: ""
-            val secondarySize = remember(longestLine, timeSize, timeMaxW) {
+            val secondarySize = remember(longestLine, timeSize, timeMaxW, secondaryStyle) {
                 val proportional = timeSize.value * 0.14f
                 if (longestLine.isEmpty()) {
                     proportional.sp

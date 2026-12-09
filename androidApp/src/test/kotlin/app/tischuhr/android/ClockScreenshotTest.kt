@@ -8,7 +8,14 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.tischuhr.clock.ClockScreen
 import app.tischuhr.platform.BatteryState
+import app.tischuhr.settings.ClockFont
 import app.tischuhr.settings.ClockSettings
+import app.tischuhr.settings.ClockWeight
+import app.tischuhr.theme.ThemeRegistry
+import app.tischuhr.ui.SettingsDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.test.isDialog
 import app.tischuhr.theme.BuiltInSchemes
 import kotlinx.datetime.LocalDateTime
 import org.junit.Rule
@@ -49,6 +56,25 @@ class ClockScreenshotTest {
         shoot("phone_landscape_seconds_12h", "w891dp-h411dp-land", dark = true, ClockSettings(showSeconds = true, use24Hour = false))
     @Test fun tabletLandscapeDark() = shoot("tablet_landscape_dark", "w1280dp-h800dp-land", dark = true)
     @Test fun tabletPortraitLight() = shoot("tablet_portrait_light", "w800dp-h1280dp-port", dark = false)
+    @Test fun fontSerifThin() =
+        shoot("font_serif_thin", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.SERIF, weight = ClockWeight.THIN))
+    @Test fun fontMonoBold() =
+        shoot("font_mono_bold", "w891dp-h411dp-land", dark = false, ClockSettings(font = ClockFont.MONO, weight = ClockWeight.BOLD))
+    @Test fun fontHandwriting() =
+        shoot("font_handwriting", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.HANDWRITING, weight = ClockWeight.REGULAR))
+
+    @Test fun settingsDialog() {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port")
+        compose.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                SettingsDialog(ClockSettings(), ThemeRegistry().available, onChange = {}, onDismiss = {})
+            }
+        }
+        val bitmap = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "settings_dialog.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun timeOnly() =
         shoot("phone_portrait_time_only", "w411dp-h891dp-port", dark = true, ClockSettings(showDate = false, showBattery = false))
 }
