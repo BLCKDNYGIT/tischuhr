@@ -90,6 +90,17 @@ class ClockScreenshotTest {
     @Test fun batteryChargingPortraitLight() =
         shoot("battery_charging_portrait_light", "w411dp-h891dp-port", dark = false, battery = BatteryState(percent = 88, charging = true))
 
+    @Test fun analogPortraitDark() =
+        shoot("analog_portrait_dark", "w411dp-h891dp-port", dark = true, ClockSettings(analog = true))
+    @Test fun analogPortraitLightSeconds() =
+        shoot("analog_portrait_light_seconds", "w411dp-h891dp-port", dark = false, ClockSettings(analog = true, showSeconds = true))
+    @Test fun analogLandscapeDarkSeconds() =
+        shoot("analog_landscape_dark_seconds", "w891dp-h411dp-land", dark = true, ClockSettings(analog = true, showSeconds = true))
+    @Test fun analogTabletLight() =
+        shoot("analog_tablet_light", "w1280dp-h800dp-land", dark = false, ClockSettings(analog = true))
+    @Test fun analogTabletPortraitDark() =
+        shoot("analog_tablet_portrait_dark", "w800dp-h1280dp-port", dark = true, ClockSettings(analog = true))
+
     @Test fun timeOnly() =
         shoot("phone_portrait_time_only", "w411dp-h891dp-port", dark = true, ClockSettings(showDate = false, showBattery = false))
 }

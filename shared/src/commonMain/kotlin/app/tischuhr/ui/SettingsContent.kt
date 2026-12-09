@@ -43,9 +43,14 @@ fun SettingsContent(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         SectionTitle("Anzeige")
+        SwitchRow(
+            "Analoge Uhr",
+            settings.analog,
+            hint = if (settings.analog) "Zeiger-Uhr" else "Digitale Ziffern",
+        ) { v -> onChange { it.copy(analog = v) } }
         SwitchRow("Datum anzeigen", settings.showDate) { v -> onChange { it.copy(showDate = v) } }
         SwitchRow("Akkustand anzeigen", settings.showBattery) { v -> onChange { it.copy(showBattery = v) } }
-        SwitchRow("Sekunden anzeigen", settings.showSeconds) { v -> onChange { it.copy(showSeconds = v) } }
+        SwitchRow(if (settings.analog) "Sekundenzeiger" else "Sekunden anzeigen", settings.showSeconds) { v -> onChange { it.copy(showSeconds = v) } }
         SwitchRow("24-Stunden-Format", settings.use24Hour) { v -> onChange { it.copy(use24Hour = v) } }
 
         SectionTitle("Schriftart")

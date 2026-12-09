@@ -22,6 +22,7 @@ enum class ClockWeight(val label: String) {
 }
 
 data class ClockSettings(
+    val analog: Boolean = false,
     val showDate: Boolean = true,
     val showBattery: Boolean = true,
     val showSeconds: Boolean = false,
