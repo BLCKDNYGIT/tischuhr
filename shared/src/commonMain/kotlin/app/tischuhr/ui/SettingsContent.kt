@@ -26,6 +26,7 @@ import app.tischuhr.clock.fontWeight
 import app.tischuhr.settings.ClockFont
 import app.tischuhr.settings.ClockSettings
 import app.tischuhr.settings.ClockWeight
+import app.tischuhr.settings.DialStyle
 import app.tischuhr.settings.ThemeMode
 import app.tischuhr.theme.ColorSchemeProvider
 
@@ -48,6 +49,16 @@ fun SettingsContent(
             settings.analog,
             hint = if (settings.analog) "Zeiger-Uhr" else "Digitale Ziffern",
         ) { v -> onChange { it.copy(analog = v) } }
+        if (settings.analog) {
+            SectionTitle("Zifferblatt")
+            DialStyle.entries.forEach { style ->
+                ChoiceRow(
+                    selected = settings.dial == style,
+                    onSelect = { onChange { it.copy(dial = style) } },
+                ) { Text(style.label, style = MaterialTheme.typography.bodyLarge) }
+            }
+            SectionTitle("Inhalt")
+        }
         SwitchRow("Datum anzeigen", settings.showDate) { v -> onChange { it.copy(showDate = v) } }
         SwitchRow("Akkustand anzeigen", settings.showBattery) { v -> onChange { it.copy(showBattery = v) } }
         SwitchRow(if (settings.analog) "Sekundenzeiger" else "Sekunden anzeigen", settings.showSeconds) { v -> onChange { it.copy(showSeconds = v) } }
