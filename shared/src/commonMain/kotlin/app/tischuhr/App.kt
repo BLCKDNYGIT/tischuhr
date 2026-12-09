@@ -1,21 +1,11 @@
 package app.tischuhr
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -27,11 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.unit.dp
 import app.tischuhr.clock.ClockScreen
 import app.tischuhr.clock.clockTicks
 import app.tischuhr.clock.currentLocalDateTime
@@ -41,14 +29,13 @@ import app.tischuhr.settings.SettingsRepository
 import app.tischuhr.settings.ThemeMode
 import app.tischuhr.theme.ClockColors
 import app.tischuhr.theme.ThemeRegistry
-import app.tischuhr.ui.SettingsContent
+import app.tischuhr.ui.SettingsDialog
 import kotlinx.coroutines.launch
 
 /**
  * Einstieg für alle Plattformen.
  * @param interactive false für den Bildschirmschoner: keine Einstellungen per Antippen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TischuhrApp(
     services: PlatformServices,
@@ -87,8 +74,7 @@ fun TischuhrApp(
     }
 
     MaterialTheme(colorScheme = materialColors(colors, dark)) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val wide = maxWidth >= 840.dp
+        Box(Modifier.fillMaxSize()) {
             val clickModifier = if (interactive) {
                 Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -105,32 +91,13 @@ fun TischuhrApp(
                 modifier = clickModifier,
             )
 
-            if (interactive && wide) {
-                // Tablets: schmales Panel am rechten Rand, die Uhr bleibt sichtbar.
-                AnimatedVisibility(
-                    visible = showSettings,
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    enter = slideInHorizontally { it },
-                    exit = slideOutHorizontally { it },
-                ) {
-                    Surface(
-                        modifier = Modifier.width(380.dp).fillMaxHeight(),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        tonalElevation = 2.dp,
-                    ) {
-                        SettingsContent(
-                            settings = current,
-                            schemes = registry.available,
-                            onChange = onChange,
-                            modifier = Modifier.safeDrawingPadding(),
-                        )
-                    }
-                }
-            } else if (interactive && showSettings) {
-                // Smartphones: Blatt von unten.
-                ModalBottomSheet(onDismissRequest = { showSettings = false }) {
-                    SettingsContent(settings = current, schemes = registry.available, onChange = onChange)
-                }
+            if (interactive && showSettings) {
+                SettingsDialog(
+                    settings = current,
+                    schemes = registry.available,
+                    onChange = onChange,
+                    onDismiss = { showSettings = false },
+                )
             }
         }
     }

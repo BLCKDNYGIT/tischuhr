@@ -22,7 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -39,17 +45,26 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-private val timeStyle = TextStyle(
-    fontWeight = FontWeight.Light,
+private val baseTimeStyle = TextStyle(
     fontFeatureSettings = "tnum",
     letterSpacing = (-0.02).em,
     textAlign = TextAlign.Center,
 )
-private val secondaryStyle = TextStyle(
+private val baseSecondaryStyle = TextStyle(
     fontWeight = FontWeight.Normal,
     fontFeatureSettings = "tnum",
     textAlign = TextAlign.Center,
 )
+
+private const val BATTERY_MARKER = '\uE000'
+private const val BATTERY_ID = "battery"
+
+private fun withBatteryIcon(line: String): AnnotatedString = buildAnnotatedString {
+    line.split(BATTERY_MARKER).forEachIndexed { i, part ->
+        if (i > 0) appendInlineContent(BATTERY_ID, "Akku")
+        append(part)
+    }
+}
 
 /** Die Uhr: füllt die verfügbare Fläche, egal ob Smartphone, Tablet, Foldable oder Splitscreen. */
 @Composable
@@ -71,11 +86,17 @@ fun ClockScreen(
             val heightPx = constraints.maxHeight.toFloat()
             val landscape = maxWidth > maxHeight
 
+            val family = settings.font.fontFamily()
+            val timeStyle = remember(settings.font, settings.weight) {
+                baseTimeStyle.copy(fontFamily = family, fontWeight = settings.weight.fontWeight())
+            }
+            val secondaryStyle = remember(settings.font) { baseSecondaryStyle.copy(fontFamily = family) }
+
             val time = TimeFormatter.time(now, settings.use24Hour, settings.showSeconds)
             val secondaryParts = buildList {
                 if (settings.showDate) add(TimeFormatter.date(now.date))
                 if (battery != null && settings.showBattery) {
-                    add("${battery.percent} %" + if (battery.charging) " · lädt" else "")
+                    add("$BATTERY_MARKER ${battery.percent} %")
                 }
                 if (!settings.use24Hour) add(0, TimeFormatter.amPm(now))
             }
@@ -97,13 +118,15 @@ fun ClockScreen(
                 else -> 0.5f
             }
             val timeSample = TimeFormatter.layoutSample(time)
-            val timeSize = remember(timeSample, timeMaxW, timeMaxH) {
+            val timeSize = remember(timeSample, timeMaxW, timeMaxH, timeStyle) {
                 fitFontSize(measurer, timeSample, timeStyle, timeMaxW, timeMaxH, density)
             }
 
             // Nebentext proportional zur Uhrzeit, aber so, dass jede Zeile in die Breite passt.
-            val longestLine = secondaryLines.maxByOrNull { it.length } ?: ""
-            val secondarySize = remember(longestLine, timeSize, timeMaxW) {
+            // Für die Größenberechnung steht das Symbol als zwei Ziffern Platz.
+            val longestLine = secondaryLines.map { it.replace(BATTERY_MARKER.toString(), "00") }
+                .maxByOrNull { it.length } ?: ""
+            val secondarySize = remember(longestLine, timeSize, timeMaxW, secondaryStyle) {
                 val proportional = timeSize.value * 0.14f
                 if (longestLine.isEmpty()) {
                     proportional.sp
@@ -145,9 +168,19 @@ fun ClockScreen(
                 )
                 if (hasSecondary) {
                     Spacer(Modifier.height(with(density) { (secondarySize.toPx() * 0.4f).toDp() }))
+                    val inline = battery?.let {
+                        mapOf(
+                            BATTERY_ID to InlineTextContent(
+                                Placeholder((BATTERY_ICON_ASPECT * 1.1f).em, 1.1.em, PlaceholderVerticalAlign.TextCenter),
+                            ) { _ ->
+                                BatteryIcon(it.percent, it.charging, colors.secondary, colors.background, Modifier.fillMaxSize())
+                            },
+                        )
+                    } ?: emptyMap()
                     secondaryLines.forEach { line ->
                         Text(
-                            text = line,
+                            text = withBatteryIcon(line),
+                            inlineContent = inline,
                             style = secondaryStyle.copy(fontSize = secondarySize),
                             color = colors.secondary,
                             maxLines = 1,

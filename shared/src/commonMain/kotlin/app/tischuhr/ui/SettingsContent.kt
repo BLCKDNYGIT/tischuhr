@@ -21,7 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tischuhr.clock.fontFamily
+import app.tischuhr.clock.fontWeight
+import app.tischuhr.settings.ClockFont
 import app.tischuhr.settings.ClockSettings
+import app.tischuhr.settings.ClockWeight
 import app.tischuhr.settings.ThemeMode
 import app.tischuhr.theme.ColorSchemeProvider
 
@@ -38,14 +42,40 @@ fun SettingsContent(
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("Einstellungen", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
-
         SectionTitle("Anzeige")
         SwitchRow("Datum anzeigen", settings.showDate) { v -> onChange { it.copy(showDate = v) } }
         SwitchRow("Akkustand anzeigen", settings.showBattery) { v -> onChange { it.copy(showBattery = v) } }
         SwitchRow("Sekunden anzeigen", settings.showSeconds) { v -> onChange { it.copy(showSeconds = v) } }
         SwitchRow("24-Stunden-Format", settings.use24Hour) { v -> onChange { it.copy(use24Hour = v) } }
+
+        SectionTitle("Schriftart")
+        ClockFont.entries.forEach { font ->
+            ChoiceRow(
+                selected = settings.font == font,
+                onSelect = { onChange { it.copy(font = font) } },
+            ) {
+                Text(
+                    "${font.label}  12:34",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = font.fontFamily()),
+                )
+            }
+        }
+
+        SectionTitle("Schriftstärke")
+        ClockWeight.entries.forEach { weight ->
+            ChoiceRow(
+                selected = settings.weight == weight,
+                onSelect = { onChange { it.copy(weight = weight) } },
+            ) {
+                Text(
+                    weight.label,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = settings.font.fontFamily(),
+                        fontWeight = weight.fontWeight(),
+                    ),
+                )
+            }
+        }
 
         SectionTitle("Modus")
         val modes = listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Hell", ThemeMode.DARK to "Dunkel")
@@ -61,17 +91,10 @@ fun SettingsContent(
 
         SectionTitle("Farbschema")
         schemes.forEach { provider ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onChange { it.copy(schemeId = provider.id) } }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            ChoiceRow(
+                selected = settings.schemeId == provider.id,
+                onSelect = { onChange { it.copy(schemeId = provider.id) } },
             ) {
-                RadioButton(
-                    selected = settings.schemeId == provider.id,
-                    onClick = { onChange { it.copy(schemeId = provider.id) } },
-                )
                 Text(provider.displayName, style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -84,6 +107,20 @@ fun SettingsContent(
             hint = "Verschiebt die Anzeige jede Minute leicht; im Dunkelmodus reines Schwarz.",
         ) { v -> onChange { it.copy(burnInProtection = v) } }
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun ChoiceRow(selected: Boolean, onSelect: () -> Unit, content: @Composable () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSelect)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onSelect)
+        content()
     }
 }
 

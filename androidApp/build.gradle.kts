@@ -15,8 +15,8 @@ android {
         applicationId = "app.tischuhr"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildTypes {
@@ -50,6 +50,7 @@ dependencies {
 
     // Screenshot-Tests ohne Gerät (Robolectric rendert die Oberfläche auf der JVM)
     testImplementation(libs.kotlinx.datetime)
+    testImplementation(libs.compose.material3)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.junit)

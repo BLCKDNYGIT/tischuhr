@@ -4,6 +4,22 @@ import app.tischuhr.theme.BuiltInSchemes
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Schriftfamilien, die auf Android und iOS ohne Zusatzdateien verfügbar sind. */
+enum class ClockFont(val label: String) {
+    STANDARD("Standard"),
+    SERIF("Serif"),
+    MONO("Monospace"),
+    HANDWRITING("Handschrift"),
+}
+
+enum class ClockWeight(val label: String) {
+    THIN("Dünn"),
+    LIGHT("Leicht"),
+    REGULAR("Normal"),
+    MEDIUM("Mittel"),
+    BOLD("Fett"),
+}
+
 data class ClockSettings(
     val showDate: Boolean = true,
     val showBattery: Boolean = true,
@@ -12,5 +28,7 @@ data class ClockSettings(
     val keepScreenOn: Boolean = true,
     val burnInProtection: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val font: ClockFont = ClockFont.STANDARD,
+    val weight: ClockWeight = ClockWeight.LIGHT,
     val schemeId: String = BuiltInSchemes.GRAYSCALE_ID,
 )
