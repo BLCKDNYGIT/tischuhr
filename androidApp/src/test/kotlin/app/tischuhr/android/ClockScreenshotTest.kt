@@ -40,7 +40,13 @@ class ClockScreenshotTest {
     private val now = LocalDateTime(2026, 12, 9, 18, 42, 7)
     private val battery = BatteryState(percent = 76, charging = true)
 
-    private fun shoot(name: String, qualifiers: String, dark: Boolean, settings: ClockSettings = ClockSettings()) {
+    private fun shoot(
+        name: String,
+        qualifiers: String,
+        dark: Boolean,
+        settings: ClockSettings = ClockSettings(),
+        battery: BatteryState = this.battery,
+    ) {
         RuntimeEnvironment.setQualifiers(qualifiers)
         compose.setContent {
             ClockScreen(now, settings.copy(burnInProtection = false), battery, BuiltInSchemes.grayscale.colors(dark))
@@ -74,6 +80,13 @@ class ClockScreenshotTest {
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "settings_dialog.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    @Test fun batteryNotCharging() =
+        shoot("battery_discharging", "w891dp-h411dp-land", dark = true, battery = BatteryState(percent = 42, charging = false))
+    @Test fun batteryLowPortraitLight() =
+        shoot("battery_low_portrait_light", "w411dp-h891dp-port", dark = false, battery = BatteryState(percent = 12, charging = false))
+    @Test fun batteryChargingPortraitLight() =
+        shoot("battery_charging_portrait_light", "w411dp-h891dp-port", dark = false, battery = BatteryState(percent = 88, charging = true))
 
     @Test fun timeOnly() =
         shoot("phone_portrait_time_only", "w411dp-h891dp-port", dark = true, ClockSettings(showDate = false, showBattery = false))

@@ -22,7 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +55,16 @@ private val baseSecondaryStyle = TextStyle(
     fontFeatureSettings = "tnum",
     textAlign = TextAlign.Center,
 )
+
+private const val BATTERY_MARKER = '\uE000'
+private const val BATTERY_ID = "battery"
+
+private fun withBatteryIcon(line: String): AnnotatedString = buildAnnotatedString {
+    line.split(BATTERY_MARKER).forEachIndexed { i, part ->
+        if (i > 0) appendInlineContent(BATTERY_ID, "Akku")
+        append(part)
+    }
+}
 
 /** Die Uhr: füllt die verfügbare Fläche, egal ob Smartphone, Tablet, Foldable oder Splitscreen. */
 @Composable
@@ -80,7 +96,7 @@ fun ClockScreen(
             val secondaryParts = buildList {
                 if (settings.showDate) add(TimeFormatter.date(now.date))
                 if (battery != null && settings.showBattery) {
-                    add("${battery.percent} %" + if (battery.charging) " · lädt" else "")
+                    add("$BATTERY_MARKER ${battery.percent} %")
                 }
                 if (!settings.use24Hour) add(0, TimeFormatter.amPm(now))
             }
@@ -107,7 +123,9 @@ fun ClockScreen(
             }
 
             // Nebentext proportional zur Uhrzeit, aber so, dass jede Zeile in die Breite passt.
-            val longestLine = secondaryLines.maxByOrNull { it.length } ?: ""
+            // Für die Größenberechnung steht das Symbol als zwei Ziffern Platz.
+            val longestLine = secondaryLines.map { it.replace(BATTERY_MARKER.toString(), "00") }
+                .maxByOrNull { it.length } ?: ""
             val secondarySize = remember(longestLine, timeSize, timeMaxW, secondaryStyle) {
                 val proportional = timeSize.value * 0.14f
                 if (longestLine.isEmpty()) {
@@ -150,9 +168,19 @@ fun ClockScreen(
                 )
                 if (hasSecondary) {
                     Spacer(Modifier.height(with(density) { (secondarySize.toPx() * 0.4f).toDp() }))
+                    val inline = battery?.let {
+                        mapOf(
+                            BATTERY_ID to InlineTextContent(
+                                Placeholder((BATTERY_ICON_ASPECT * 1.1f).em, 1.1.em, PlaceholderVerticalAlign.TextCenter),
+                            ) { _ ->
+                                BatteryIcon(it.percent, it.charging, colors.secondary, colors.background, Modifier.fillMaxSize())
+                            },
+                        )
+                    } ?: emptyMap()
                     secondaryLines.forEach { line ->
                         Text(
-                            text = line,
+                            text = withBatteryIcon(line),
+                            inlineContent = inline,
                             style = secondaryStyle.copy(fontSize = secondarySize),
                             color = colors.secondary,
                             maxLines = 1,
