@@ -36,6 +36,9 @@ interface PlatformServices {
     /** Aktuelles Wetter für [city], regelmäßig aktualisiert; null solange unbekannt. */
     fun weather(city: String): Flow<WeatherInfo?> = flowOf(null)
 
+    /** false, wenn diese Ausgabe keinen Kalender- und Benachrichtigungszugriff hat (Lite). */
+    val supportsPersonalInfo: Boolean get() = false
+
     /** Nächster Termin der kommenden 24 Stunden, oder null. */
     val nextCalendarEvent: Flow<CalendarEvent?> get() = flowOf(null)
 

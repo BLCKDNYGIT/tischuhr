@@ -21,11 +21,11 @@ jobs:
       - name: Tests
         run: ./gradlew :shared:testAndroidHostTest :androidApp:testProDebugUnitTest
       - name: Release-APK
-        run: ./gradlew :androidApp:assembleProRelease
+        run: ./gradlew :androidApp:assembleProRelease :androidApp:assembleLiteRelease
       - uses: actions/upload-artifact@v4
         with:
           name: tischuhr-pro-apk
-          path: androidApp/build/outputs/apk/pro/release/*.apk
+          path: androidApp/build/outputs/apk/*/release/*.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity(), ActivityHost {
         super.onCreate(savedInstanceState)
         hideSystemBars()
 
-        services = AndroidPlatformServices(this, window, host = this)
+        services = AndroidPlatformServices(this, window, host = this, supportsPersonalInfo = BuildConfig.PERSONAL_INFO)
         val repository = AndroidPlatformServices.settingsRepository(this)
         setContent {
             TischuhrApp(services = services, repository = repository)

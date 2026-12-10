@@ -19,18 +19,28 @@ android {
         applicationId = "app.tischuhr"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 8
-        versionName = "1.6.0"
+        versionCode = 9
+        versionName = "1.6.1"
     }
 
-    // Ausgaben ("Editionen"). Bisher gibt es nur Pro; eine zweite Variante (z. B. Free)
-    // kommt später als weiterer Eintrag dazu. Pro behält die bisherige App-ID,
-    // damit Updates über die vorhandene Installation gehen und Einstellungen bleiben.
+    // Ausgaben ("Editionen"). Pro behält die bisherige App-ID, damit Updates über die
+    // vorhandene Installation gehen und Einstellungen bleiben.
+    // Lite: zum Weitergeben an Tester, ohne Kalender- und Benachrichtigungszugriff
+    // (diese Rechte lassen Play Protect bei selbst installierten Apps anschlagen).
+    // Eigene App-ID, damit Lite und Pro nebeneinander installiert sein können.
     flavorDimensions += "edition"
     productFlavors {
         create("pro") {
             dimension = "edition"
             isDefault = true
+            buildConfigField("boolean", "PERSONAL_INFO", "true")
+            resValue("string", "app_name", "Tischuhr")
+        }
+        create("lite") {
+            dimension = "edition"
+            applicationIdSuffix = ".lite"
+            buildConfigField("boolean", "PERSONAL_INFO", "false")
+            resValue("string", "app_name", "Tischuhr Lite")
         }
     }
 
@@ -51,6 +61,8 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+        resValues = true
     }
 }
 

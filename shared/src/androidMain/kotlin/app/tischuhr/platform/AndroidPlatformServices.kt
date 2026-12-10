@@ -52,6 +52,8 @@ class AndroidPlatformServices(
     context: Context,
     private val window: Window?,
     private val host: ActivityHost? = null,
+    /** Kalender und Benachrichtigungs-Punkt; in der Lite-Ausgabe aus. */
+    override val supportsPersonalInfo: Boolean = true,
 ) : PlatformServices {
     private val appContext = context.applicationContext
     private val permissionCounter = MutableStateFlow(0)
@@ -110,7 +112,7 @@ class AndroidPlatformServices(
 
     override val nextCalendarEvent: Flow<CalendarEvent?> = flow {
         while (true) {
-            emit(if (hasCalendarPermission) runCatching { queryNextEvent() }.getOrNull() else null)
+            emit(if (supportsPersonalInfo && hasCalendarPermission) runCatching { queryNextEvent() }.getOrNull() else null)
             delay(CALENDAR_REFRESH_MS)
         }
     }.distinctUntilChanged().flowOn(Dispatchers.IO)

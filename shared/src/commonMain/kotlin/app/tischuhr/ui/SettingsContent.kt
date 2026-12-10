@@ -51,6 +51,7 @@ enum class SettingsTab(val label: String) { CLOCK("Uhrzeit"), LOOK("Aussehen"), 
 class SettingsActions(
     val supportsImport: Boolean = false,
     val supportsWidget: Boolean = false,
+    val supportsPersonalInfo: Boolean = true,
     val hasCalendarPermission: Boolean = false,
     val hasNotificationAccess: Boolean = false,
     val importMessage: String? = null,
@@ -193,16 +194,18 @@ private fun FeaturesTab(settings: ClockSettings, actions: SettingsActions, onCha
     }
 
     SectionTitle("Informationen")
-    SwitchRow(
-        "Nächster Termin",
-        settings.showNextEvent,
-        hint = "Aus deinem Kalender, nächste 24 Stunden",
-    ) { v ->
-        onChange { it.copy(showNextEvent = v) }
-        if (v && !actions.hasCalendarPermission) actions.requestCalendarPermission()
-    }
-    if (settings.showNextEvent && !actions.hasCalendarPermission) {
-        TextButton(onClick = actions.requestCalendarPermission) { Text("Kalenderzugriff erlauben …") }
+    if (actions.supportsPersonalInfo) {
+        SwitchRow(
+            "Nächster Termin",
+            settings.showNextEvent,
+            hint = "Aus deinem Kalender, nächste 24 Stunden",
+        ) { v ->
+            onChange { it.copy(showNextEvent = v) }
+            if (v && !actions.hasCalendarPermission) actions.requestCalendarPermission()
+        }
+        if (settings.showNextEvent && !actions.hasCalendarPermission) {
+            TextButton(onClick = actions.requestCalendarPermission) { Text("Kalenderzugriff erlauben …") }
+        }
     }
     SwitchRow("Wetter", settings.showWeather, hint = "Temperatur und Symbol, Daten von Open-Meteo") { v ->
         onChange { it.copy(showWeather = v) }
@@ -210,16 +213,18 @@ private fun FeaturesTab(settings: ClockSettings, actions: SettingsActions, onCha
     if (settings.showWeather) {
         CityField(settings.weatherCity) { city -> onChange { it.copy(weatherCity = city) } }
     }
-    SwitchRow(
-        "Benachrichtigungs-Punkt",
-        settings.showNotificationDot,
-        hint = "Dezenter Punkt bei ungelesenen Nachrichten",
-    ) { v ->
-        onChange { it.copy(showNotificationDot = v) }
-        if (v && !actions.hasNotificationAccess) actions.openNotificationAccess()
-    }
-    if (settings.showNotificationDot && !actions.hasNotificationAccess) {
-        TextButton(onClick = actions.openNotificationAccess) { Text("Benachrichtigungszugriff erlauben …") }
+    if (actions.supportsPersonalInfo) {
+        SwitchRow(
+            "Benachrichtigungs-Punkt",
+            settings.showNotificationDot,
+            hint = "Dezenter Punkt bei ungelesenen Nachrichten",
+        ) { v ->
+            onChange { it.copy(showNotificationDot = v) }
+            if (v && !actions.hasNotificationAccess) actions.openNotificationAccess()
+        }
+        if (settings.showNotificationDot && !actions.hasNotificationAccess) {
+            TextButton(onClick = actions.openNotificationAccess) { Text("Benachrichtigungszugriff erlauben …") }
+        }
     }
 
     SectionTitle("Bildschirm")

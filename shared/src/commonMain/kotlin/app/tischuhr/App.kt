@@ -98,10 +98,10 @@ fun TischuhrApp(
         if (current.showWeather && current.weatherCity.isNotBlank()) services.weather(current.weatherCity) else flowOf(null)
     }.collectAsState(initial = null as WeatherInfo?)
     val nextEvent by remember(current.showNextEvent, permissionVersion) {
-        if (current.showNextEvent) services.nextCalendarEvent else flowOf(null)
+        if (current.showNextEvent && services.supportsPersonalInfo) services.nextCalendarEvent else flowOf(null)
     }.collectAsState(initial = null as CalendarEvent?)
     val notificationCount by remember(current.showNotificationDot) {
-        if (current.showNotificationDot) services.notificationCount else flowOf(0)
+        if (current.showNotificationDot && services.supportsPersonalInfo) services.notificationCount else flowOf(0)
     }.collectAsState(initial = 0)
     val info = InfoData(battery, weather, nextEvent, notificationCount)
 
@@ -127,6 +127,7 @@ fun TischuhrApp(
     val actions = SettingsActions(
         supportsImport = services.supportsImport,
         supportsWidget = services.supportsWidget,
+        supportsPersonalInfo = services.supportsPersonalInfo,
         // permissionVersion lesen, damit sich die Hinweise nach Rückkehr aus den Systemeinstellungen aktualisieren.
         hasCalendarPermission = permissionVersion >= 0 && services.hasCalendarPermission,
         hasNotificationAccess = permissionVersion >= 0 && services.hasNotificationAccess,
