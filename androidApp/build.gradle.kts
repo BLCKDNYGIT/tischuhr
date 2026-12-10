@@ -19,8 +19,8 @@ android {
         applicationId = "app.tischuhr"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 7
-        versionName = "1.5.0"
+        versionCode = 8
+        versionName = "1.6.0"
     }
 
     // Ausgaben ("Editionen"). Bisher gibt es nur Pro; eine zweite Variante (z. B. Free)
