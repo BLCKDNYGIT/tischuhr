@@ -28,12 +28,20 @@ class MainActivity : ComponentActivity(), ActivityHost {
         if (uri != null) callback?.invoke(uri)
     }
 
+    private var onFileCreated: ((Uri) -> Unit)? = null
+
+    private val createLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val callback = onFileCreated
+        onFileCreated = null
+        if (uri != null) callback?.invoke(uri)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         hideSystemBars()
 
-        services = AndroidPlatformServices(this, window, host = this, supportsPersonalInfo = BuildConfig.PERSONAL_INFO)
+        services = AndroidPlatformServices(this, window, host = this, pro = BuildConfig.PRO)
         val repository = AndroidPlatformServices.settingsRepository(this)
         setContent {
             TischuhrApp(services = services, repository = repository)
@@ -51,6 +59,11 @@ class MainActivity : ComponentActivity(), ActivityHost {
     override fun pickFile(mimeTypes: Array<String>, onPicked: (Uri) -> Unit) {
         onFilePicked = onPicked
         fileLauncher.launch(mimeTypes)
+    }
+
+    override fun createFile(suggestedName: String, onCreated: (Uri) -> Unit) {
+        onFileCreated = onCreated
+        createLauncher.launch(suggestedName)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

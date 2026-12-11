@@ -2,6 +2,7 @@ package app.tischuhr.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +45,10 @@ import app.tischuhr.settings.ClockWeight
 import app.tischuhr.settings.DialStyle
 import app.tischuhr.settings.ThemeMode
 import app.tischuhr.theme.ColorSchemeProvider
+import app.tischuhr.theme.ImportedSchemeProvider
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.FlowRow
 
 enum class SettingsTab(val label: String) { CLOCK("Uhrzeit"), LOOK("Aussehen"), FEATURES("Funktionen") }
 
@@ -57,6 +62,11 @@ class SettingsActions(
     val importMessage: String? = null,
     val importScheme: () -> Unit = {},
     val importFont: () -> Unit = {},
+    val saveSchemeTemplate: () -> Unit = {},
+    val importedFonts: List<String> = emptyList(),
+    val loadFont: (String) -> FontFamily? = { null },
+    val deleteFont: (String) -> Unit = {},
+    val deleteScheme: (ImportedSchemeProvider) -> Unit = {},
     val requestCalendarPermission: () -> Unit = {},
     val openNotificationAccess: () -> Unit = {},
 )
@@ -132,12 +142,17 @@ private fun LookTab(settings: ClockSettings, schemes: List<ColorSchemeProvider>,
 
     SectionTitle("Farbschema")
     schemes.forEach { provider ->
-        ChoiceRow(settings.schemeId == provider.id, { onChange { it.copy(schemeId = provider.id) } }) {
+        ChoiceRow(
+            settings.schemeId == provider.id,
+            { onChange { it.copy(schemeId = provider.id) } },
+            trailing = (provider as? ImportedSchemeProvider)?.let { p -> { RemoveButton { actions.deleteScheme(p) } } },
+        ) {
             Text(provider.displayName, style = MaterialTheme.typography.bodyLarge)
         }
     }
-    if (actions.supportsImport) {
-        ProButton("Farbschema-Datei importieren …", actions.importScheme)
+    ProButtons(actions.supportsImport) {
+        ProButton("Farbschema importieren …", actions.supportsImport, actions.importScheme)
+        ProButton("Vorlage speichern …", actions.supportsImport, actions.saveSchemeTemplate)
     }
 
     if (settings.analog) {
@@ -150,16 +165,28 @@ private fun LookTab(settings: ClockSettings, schemes: List<ColorSchemeProvider>,
     }
 
     SectionTitle("Schriftart")
-    ClockFont.entries
-        .filter { it != ClockFont.CUSTOM || settings.customFontFile.isNotEmpty() }
-        .forEach { font ->
-            ChoiceRow(settings.font == font, { onChange { it.copy(font = font) } }) {
-                val label = if (font == ClockFont.CUSTOM) settings.customFontFile.substringBeforeLast('.') else font.label
-                Text("$label  12:34", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = font.fontFamily()))
-            }
+    ClockFont.entries.filter { it != ClockFont.CUSTOM }.forEach { font ->
+        ChoiceRow(settings.font == font, { onChange { it.copy(font = font) } }) {
+            Text("${font.label}  12:34", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = font.fontFamily()))
         }
-    if (actions.supportsImport) {
-        ProButton("Schriftart importieren (TTF/OTF) …", actions.importFont)
+    }
+    actions.importedFonts.forEach { name ->
+        val family = remember(name) { actions.loadFont(name) }
+        ChoiceRow(
+            settings.font == ClockFont.CUSTOM && settings.customFontFile == name,
+            { onChange { it.copy(font = ClockFont.CUSTOM, customFontFile = name) } },
+            trailing = { RemoveButton { actions.deleteFont(name) } },
+        ) {
+            Text(
+                "${name.substringBeforeLast('.')}  12:34",
+                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = family ?: FontFamily.SansSerif),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    ProButtons(actions.supportsImport) {
+        ProButton("Schrift importieren (TTF/OTF) …", actions.supportsImport, actions.importFont)
     }
     actions.importMessage?.let {
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -229,19 +256,25 @@ private fun FeaturesTab(settings: ClockSettings, actions: SettingsActions, onCha
 
     SectionTitle("Bildschirm")
     SwitchRow("Bildschirm anlassen", settings.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
-    SwitchRow(
-        "Einbrennschutz",
-        settings.burnInProtection,
-        hint = "Verschiebt die Anzeige jede Minute leicht; im Dunkelmodus reines Schwarz.",
-    ) { v -> onChange { it.copy(burnInProtection = v) } }
 
     if (actions.supportsWidget) {
-        SectionTitle("Widget (Pro)")
+        SectionTitle("Widget")
         Text(
             "Lange auf den Startbildschirm drücken, „Widgets“ wählen und „Tischuhr“ hinzufügen.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    } else {
+        SectionTitle("Widget")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Startbildschirm-Widget",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+            )
+            Spacer(Modifier.width(8.dp))
+            ProBadge()
+        }
     }
 }
 
@@ -299,16 +332,41 @@ private fun CityField(city: String, onDone: (String) -> Unit) {
 }
 
 @Composable
-private fun ProButton(text: String, onClick: () -> Unit) {
-    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = onClick) { Text(text) }
-        Spacer(Modifier.width(8.dp))
-        Text("Pro", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+private fun ProButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, enabled = enabled) { Text(text) }
+}
+
+/** Import-Knöpfe; ohne Pro ausgegraut und mit "Pro"-Hinweis. */
+@Composable
+private fun ProButtons(enabled: Boolean, content: @Composable () -> Unit) {
+    FlowRow(
+        Modifier.padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        content()
+        if (!enabled) ProBadge()
     }
 }
 
 @Composable
-private fun ChoiceRow(selected: Boolean, onSelect: () -> Unit, content: @Composable () -> Unit) {
+private fun ProBadge() {
+    Text("Pro", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+}
+
+@Composable
+private fun RemoveButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick) { Text("Entfernen") }
+}
+
+@Composable
+private fun ChoiceRow(
+    selected: Boolean,
+    onSelect: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -317,7 +375,8 @@ private fun ChoiceRow(selected: Boolean, onSelect: () -> Unit, content: @Composa
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = onSelect)
-        content()
+        Box(Modifier.weight(1f)) { content() }
+        trailing?.invoke()
     }
 }
 

@@ -1,0 +1,7 @@
+{
+  "formatVersion": 1,
+  "id": "rot-weiss",
+  "name": "Rot-Weiß",
+  "light": { "background": "#FFFFFF", "time": "#DC052D", "secondary": "#0066B2", "accent": "#DC052D" },
+  "dark":  { "background": "#000000", "time": "#FF2D4F", "secondary": "#F2F2F2", "accent": "#4DA3E8" }
+}

@@ -36,7 +36,10 @@ import app.tischuhr.clock.ScreenFilters
 import app.tischuhr.platform.CalendarEvent
 import app.tischuhr.platform.WeatherInfo
 import app.tischuhr.settings.ClockFont
+import app.tischuhr.theme.BuiltInSchemes
 import app.tischuhr.theme.ColorSchemeJson
+import app.tischuhr.theme.ImportedSchemeProvider
+import app.tischuhr.theme.SchemeTemplate
 import app.tischuhr.ui.SettingsActions
 import kotlinx.coroutines.flow.flowOf
 import app.tischuhr.clock.clockTicks
@@ -124,6 +127,7 @@ fun TischuhrApp(
     }
 
     var importMessage by remember { mutableStateOf<String?>(null) }
+    val importedFonts = remember(importVersion) { services.importedFonts() }
     val actions = SettingsActions(
         supportsImport = services.supportsImport,
         supportsWidget = services.supportsWidget,
@@ -132,35 +136,48 @@ fun TischuhrApp(
         hasCalendarPermission = permissionVersion >= 0 && services.hasCalendarPermission,
         hasNotificationAccess = permissionVersion >= 0 && services.hasNotificationAccess,
         importMessage = importMessage,
+        importedFonts = importedFonts,
+        loadFont = services::loadImportedFont,
+        // Alle Dateitypen zulassen: viele Dateimanager kennen den Typ von .json/.ttf nicht und grauen sie sonst aus.
+        // Ob die Datei passt, prüfen wir selbst.
         importScheme = {
-            services.pickFile(listOf("application/json", "text/plain", "application/octet-stream")) { file ->
-                importMessage = try {
-                    val scheme = ColorSchemeJson.parse(file.bytes.decodeToString())
-                    services.storeImportedFile("schemes", scheme.id + ".json", file.bytes)
+            services.pickFile(listOf("*/*")) { file ->
+                importMessage = importScheme(services, file.bytes) { id ->
                     importVersion++
-                    onChange { it.copy(schemeId = scheme.id) }
-                    "Farbschema „${scheme.name}“ importiert."
-                } catch (e: Exception) {
-                    "Kein gültiges Farbschema: ${e.message}"
+                    onChange { it.copy(schemeId = id) }
                 }
             }
         },
         importFont = {
-            services.pickFile(listOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/octet-stream")) { file ->
-                val ext = file.name.substringAfterLast('.', "").lowercase()
-                importMessage = if (ext !in setOf("ttf", "otf")) {
-                    "Bitte eine TTF- oder OTF-Datei wählen."
-                } else {
-                    val stored = services.storeImportedFile("fonts", file.name, file.bytes)
-                    if (services.loadImportedFont(stored) == null) {
-                        "Die Schrift „${file.name}“ konnte nicht gelesen werden."
-                    } else {
-                        importVersion++
-                        onChange { it.copy(font = ClockFont.CUSTOM, customFontFile = stored) }
-                        "Schrift „${stored.substringBeforeLast('.')}“ importiert."
-                    }
+            services.pickFile(listOf("*/*")) { file ->
+                importMessage = importFont(services, file.name, file.bytes) { stored ->
+                    importVersion++
+                    onChange { it.copy(font = ClockFont.CUSTOM, customFontFile = stored) }
                 }
             }
+        },
+        saveSchemeTemplate = {
+            services.saveFile(SchemeTemplate.FILE_NAME, SchemeTemplate.json.encodeToByteArray()) { ok ->
+                importMessage = if (ok) {
+                    "Vorlage gespeichert. Farben anpassen, „id“ und „name“ ändern, dann importieren."
+                } else {
+                    "Vorlage konnte nicht gespeichert werden."
+                }
+            }
+        },
+        deleteScheme = { provider ->
+            services.deleteImportedFile(IMPORT_SCHEMES, provider.fileName)
+            importVersion++
+            if (current.schemeId == provider.id) onChange { it.copy(schemeId = BuiltInSchemes.GRAYSCALE_ID) }
+            importMessage = "Farbschema „${provider.displayName}“ entfernt."
+        },
+        deleteFont = { name ->
+            services.deleteImportedFile(IMPORT_FONTS, name)
+            importVersion++
+            if (current.font == ClockFont.CUSTOM && current.customFontFile == name) {
+                onChange { it.copy(font = ClockFont.STANDARD, customFontFile = "") }
+            }
+            importMessage = "Schrift „${name.substringBeforeLast('.')}“ entfernt."
         },
         requestCalendarPermission = services::requestCalendarPermission,
         openNotificationAccess = services::openNotificationAccessSettings,
@@ -241,4 +258,35 @@ private fun materialColors(c: ClockColors, dark: Boolean) = if (dark) {
         surfaceContainerLow = lerp(c.background, c.time, 0.05f),
         outline = c.secondary,
     )
+}
+
+private const val IMPORT_SCHEMES = "schemes"
+private const val IMPORT_FONTS = "fonts"
+
+/** Prüft und speichert eine Farbschema-Datei; liefert die Meldung für den Nutzer. */
+fun importScheme(services: PlatformServices, bytes: ByteArray, onImported: (String) -> Unit): String =
+    try {
+        val scheme = ColorSchemeJson.parse(bytes.decodeToString())
+        services.storeImportedFile(IMPORT_SCHEMES, ImportedSchemeProvider.fileNameFor(scheme), bytes)
+        onImported(ImportedSchemeProvider.PREFIX + scheme.id)
+        "Farbschema „${scheme.name}“ importiert."
+    } catch (e: Exception) {
+        "Kein gültiges Farbschema: ${e.message}"
+    }
+
+/** Prüft und speichert eine Schriftdatei; liefert die Meldung für den Nutzer. */
+fun importFont(services: PlatformServices, name: String, bytes: ByteArray, onImported: (String) -> Unit): String {
+    val ext = name.substringAfterLast('.', "").lowercase()
+    // TrueType beginnt mit 00 01 00 00 oder "true", OpenType mit "OTTO".
+    val head = bytes.take(4).map { it.toInt() and 0xFF }
+    val looksLikeFont = head == listOf(0, 1, 0, 0) || head == "OTTO".map { it.code } || head == "true".map { it.code }
+    if (!looksLikeFont) return "„$name“ ist keine TTF- oder OTF-Schrift."
+    val fileName = if (ext in setOf("ttf", "otf")) name else "$name.${if (head[0] == 'O'.code) "otf" else "ttf"}"
+    val stored = services.storeImportedFile(IMPORT_FONTS, fileName, bytes)
+    if (services.loadImportedFont(stored) == null) {
+        services.deleteImportedFile(IMPORT_FONTS, stored)
+        return "Die Schrift „$name“ konnte nicht gelesen werden."
+    }
+    onImported(stored)
+    return "Schrift „${stored.substringBeforeLast('.')}“ importiert."
 }

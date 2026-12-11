@@ -67,8 +67,14 @@ interface PlatformServices {
     /** Lädt eine importierte Schrift, oder null wenn das nicht geht. */
     fun loadImportedFont(fileName: String): FontFamily? = null
 
-    /** Importierte Farbschemata wurden geändert: Liste neu laden. */
-    fun reloadImportedSchemes() {}
+    /** Dateinamen aller importierten Schriften. */
+    fun importedFonts(): List<String> = emptyList()
+
+    /** Löscht eine importierte Datei. */
+    fun deleteImportedFile(folder: String, name: String) {}
+
+    /** Speichert [bytes] an einem Ort, den der Nutzer wählt; [onDone] meldet Erfolg. */
+    fun saveFile(suggestedName: String, bytes: ByteArray, onDone: (Boolean) -> Unit) {}
 
     /** true, wenn die Plattform ein Startbildschirm-Widget anbietet. */
     val supportsWidget: Boolean get() = false

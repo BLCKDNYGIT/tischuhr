@@ -44,7 +44,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             customFontFile = s("custom_font_file", d.customFontFile),
             weight = enumOr(s("weight", ""), d.weight),
             keepScreenOn = b("keep_screen_on", d.keepScreenOn),
-            burnInProtection = b("burn_in_protection", d.burnInProtection),
+            // Einbrennschutz ist fest eingebaut; ein früher gespeichertes "aus" zählt nicht mehr.
+            burnInProtection = true,
             nightMode = b("night_mode", d.nightMode),
             nightStartHour = i("night_start", d.nightStartHour),
             nightEndHour = i("night_end", d.nightEndHour),
@@ -53,6 +54,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             showWeather = b("show_weather", d.showWeather),
             weatherCity = s("weather_city", d.weatherCity),
             showNotificationDot = b("show_notification_dot", d.showNotificationDot),
+            settingsTab = i("settings_tab", d.settingsTab),
         )
     }
 
@@ -65,10 +67,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         b("show_battery", n.showBattery); b("second_zone", n.secondZoneEnabled); s("second_zone_id", n.secondZoneId)
         s("theme_mode", n.themeMode.name); s("scheme_id", n.schemeId); s("dial", n.dial.name); s("font", n.font.name)
         s("custom_font_file", n.customFontFile); s("weight", n.weight.name)
-        b("keep_screen_on", n.keepScreenOn); b("burn_in_protection", n.burnInProtection); b("night_mode", n.nightMode)
+        b("keep_screen_on", n.keepScreenOn); b("night_mode", n.nightMode)
         i("night_start", n.nightStartHour); i("night_end", n.nightEndHour); b("blue_filter", n.blueFilter)
         b("show_next_event", n.showNextEvent); b("show_weather", n.showWeather); s("weather_city", n.weatherCity)
-        b("show_notification_dot", n.showNotificationDot)
+        b("show_notification_dot", n.showNotificationDot); i("settings_tab", n.settingsTab)
     }
 
     private inline fun <reified E : Enum<E>> enumOr(name: String, default: E): E =

@@ -33,9 +33,12 @@ fun SettingsDialog(
     onChange: ((ClockSettings) -> ClockSettings) -> Unit,
     onDismiss: () -> Unit,
     actions: SettingsActions = SettingsActions(),
-    initialTab: SettingsTab = SettingsTab.CLOCK,
+    /** Nur für Vorschauen; sonst öffnet sich der zuletzt genutzte Reiter (beim ersten Mal "Uhrzeit"). */
+    initialTab: SettingsTab? = null,
 ) {
-    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    var tab by rememberSaveable {
+        mutableStateOf(initialTab ?: SettingsTab.entries.getOrElse(settings.settingsTab) { SettingsTab.CLOCK })
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier
@@ -60,7 +63,10 @@ fun SettingsDialog(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ) {
                     SettingsTab.entries.forEach { t ->
-                        Tab(selected = tab == t, onClick = { tab = t }, text = { Text(t.label) })
+                        Tab(selected = tab == t, onClick = {
+                            tab = t
+                            if (settings.settingsTab != t.ordinal) onChange { it.copy(settingsTab = t.ordinal) }
+                        }, text = { Text(t.label) })
                     }
                 }
                 SettingsContent(

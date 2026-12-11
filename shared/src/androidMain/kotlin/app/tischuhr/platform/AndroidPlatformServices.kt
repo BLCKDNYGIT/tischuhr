@@ -23,7 +23,7 @@ import app.tischuhr.theme.ClockColorScheme
 import app.tischuhr.theme.ClockColors
 import app.tischuhr.theme.ColorSchemeJson
 import app.tischuhr.theme.ColorSchemeProvider
-import app.tischuhr.theme.StaticSchemeProvider
+import app.tischuhr.theme.ImportedSchemeProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -46,15 +46,18 @@ import kotlin.time.Instant
 interface ActivityHost {
     fun requestPermission(permission: String)
     fun pickFile(mimeTypes: Array<String>, onPicked: (Uri) -> Unit)
+    fun createFile(suggestedName: String, onCreated: (Uri) -> Unit)
 }
 
 class AndroidPlatformServices(
     context: Context,
     private val window: Window?,
     private val host: ActivityHost? = null,
-    /** Kalender und Benachrichtigungs-Punkt; in der Lite-Ausgabe aus. */
-    override val supportsPersonalInfo: Boolean = true,
+    /** Pro-Ausgabe: Kalender, Benachrichtigungs-Punkt, Import und Widget. In Lite aus. */
+    private val pro: Boolean = true,
 ) : PlatformServices {
+    override val supportsPersonalInfo: Boolean get() = pro
+
     private val appContext = context.applicationContext
     private val permissionCounter = MutableStateFlow(0)
 
@@ -83,7 +86,7 @@ class AndroidPlatformServices(
     private fun importedSchemes(): List<ColorSchemeProvider> =
         (folder(SCHEMES).listFiles { f -> f.extension == "json" } ?: emptyArray())
             .sortedBy { it.name }
-            .mapNotNull { file -> runCatching { StaticSchemeProvider(ColorSchemeJson.parse(file.readText())) }.getOrNull() }
+            .mapNotNull { file -> runCatching { ImportedSchemeProvider(ColorSchemeJson.parse(file.readText()), file.name) }.getOrNull() }
 
     private fun folder(name: String) = File(appContext.filesDir, name).apply { mkdirs() }
 
@@ -165,7 +168,7 @@ class AndroidPlatformServices(
 
     // --- Import ---
 
-    override val supportsImport: Boolean get() = host != null
+    override val supportsImport: Boolean get() = pro && host != null
 
     override fun pickFile(mimeTypes: List<String>, onPicked: (PickedFile) -> Unit) {
         host?.pickFile(mimeTypes.toTypedArray()) { uri ->
@@ -192,7 +195,24 @@ class AndroidPlatformServices(
         return FontFamily(androidx.compose.ui.text.font.Typeface(typeface))
     }
 
-    override val supportsWidget: Boolean get() = true
+    override val supportsWidget: Boolean get() = pro
+
+    override fun importedFonts(): List<String> =
+        (folder(FONTS).listFiles { f -> f.isFile } ?: emptyArray()).map { it.name }.sorted()
+
+    override fun deleteImportedFile(folder: String, name: String) {
+        File(folder(folder), name).delete()
+    }
+
+    override fun saveFile(suggestedName: String, bytes: ByteArray, onDone: (Boolean) -> Unit) {
+        val h = host ?: return onDone(false)
+        h.createFile(suggestedName) { uri ->
+            val ok = runCatching {
+                appContext.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
+            }.isSuccess
+            onDone(ok)
+        }
+    }
 
     override fun setKeepScreenOn(keepOn: Boolean) {
         val w = window ?: return

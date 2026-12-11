@@ -65,6 +65,7 @@ data class ClockSettings(
 
     // Funktionen
     val keepScreenOn: Boolean = true,
+    /** Immer an; nur Tests schalten ihn aus, damit die Bilder nicht verschoben sind. */
     val burnInProtection: Boolean = true,
     val nightMode: Boolean = false,
     val nightStartHour: Int = 22,
@@ -74,6 +75,9 @@ data class ClockSettings(
     val showWeather: Boolean = false,
     val weatherCity: String = "Berlin",
     val showNotificationDot: Boolean = false,
+
+    /** Zuletzt genutzter Reiter der Einstellungen (0 = Uhrzeit). */
+    val settingsTab: Int = 0,
 ) {
     /** Liegt [hour] im Nachtzeitraum? Der Zeitraum darf über Mitternacht gehen. */
     fun isNight(hour: Int): Boolean = when {

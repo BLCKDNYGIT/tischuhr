@@ -14,7 +14,7 @@ import app.tischuhr.platform.CalendarEvent
 import app.tischuhr.platform.WeatherInfo
 import app.tischuhr.platform.WeatherKind
 import app.tischuhr.theme.ColorSchemeJson
-import app.tischuhr.theme.StaticSchemeProvider
+import app.tischuhr.theme.ImportedSchemeProvider
 import app.tischuhr.ui.SettingsActions
 import app.tischuhr.ui.SettingsTab
 import androidx.compose.foundation.layout.Box
@@ -99,16 +99,27 @@ class ClockScreenshotTest {
     @Test fun fontHandwriting() =
         shoot("font_handwriting", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.HANDWRITING, weight = ClockWeight.REGULAR))
 
+    private fun actions(pro: Boolean, message: String? = null) = SettingsActions(
+        supportsImport = pro,
+        supportsWidget = pro,
+        supportsPersonalInfo = pro,
+        importMessage = message,
+        importedFonts = if (pro) listOf("MeineSchrift.ttf") else emptyList(),
+        loadFont = { FontFamily(Font(File(HAND_FONT))) },
+    )
+
+    private fun schemes(pro: Boolean) =
+        ThemeRegistry(if (pro) listOf(ImportedSchemeProvider(ColorSchemeJson.parse(NACHTBLAU), "nachtblau.json")) else emptyList()).available
+
     private fun settingsShot(name: String, tab: SettingsTab, settings: ClockSettings, height: Int = 891, message: String? = null) {
         RuntimeEnvironment.setQualifiers("w411dp-h${height}dp-port")
-        val schemes = ThemeRegistry(listOf(StaticSchemeProvider(ColorSchemeJson.parse(NACHTBLAU)))).available
         compose.setContent {
             CompositionLocalProvider(LocalCustomFont provides FontFamily(Font(File(HAND_FONT)))) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     SettingsDialog(
                         settings,
-                        schemes,
-                        actions = SettingsActions(supportsImport = true, supportsWidget = true, importMessage = message),
+                        schemes(true),
+                        actions = actions(true, message),
                         initialTab = tab,
                         onChange = {},
                         onDismiss = {},
@@ -122,16 +133,14 @@ class ClockScreenshotTest {
     }
 
     /** Ganzer Inhalt eines Reiters, ohne Fensterbegrenzung. */
-    private fun settingsFull(name: String, tab: SettingsTab, settings: ClockSettings, message: String? = null) {
+    private fun settingsFull(name: String, tab: SettingsTab, settings: ClockSettings, message: String? = null, pro: Boolean = true) {
         RuntimeEnvironment.setQualifiers("w380dp-h1500dp-port")
-        val schemes = ThemeRegistry(listOf(StaticSchemeProvider(ColorSchemeJson.parse(NACHTBLAU)))).available
         compose.setContent {
             CompositionLocalProvider(LocalCustomFont provides FontFamily(Font(File(HAND_FONT)))) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                         app.tischuhr.ui.SettingsContent(
-                            tab, settings, schemes,
-                            SettingsActions(supportsImport = true, supportsWidget = true, importMessage = message),
+                            tab, settings, schemes(pro), actions(pro, message),
                             onChange = {},
                             modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
                         )
@@ -147,15 +156,18 @@ class ClockScreenshotTest {
 
     @Test fun fullClock() = settingsFull("settings_komplett_1_uhrzeit", SettingsTab.CLOCK, ClockSettings(secondZoneEnabled = true, showWeekNumber = true))
     @Test fun fullLook() = settingsFull("settings_komplett_2_aussehen", SettingsTab.LOOK,
-        ClockSettings(analog = true, schemeId = "nachtblau", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
+        ClockSettings(schemeId = "import:nachtblau", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
         message = "Schrift „MeineSchrift“ importiert.")
     @Test fun fullFeatures() = settingsFull("settings_komplett_3_funktionen", SettingsTab.FEATURES,
         ClockSettings(nightMode = true, blueFilter = true, showNextEvent = true, showWeather = true, showNotificationDot = true))
+    @Test fun fullLookLite() = settingsFull("lite_settings_2_aussehen", SettingsTab.LOOK, ClockSettings(), pro = false)
+    @Test fun fullFeaturesLite() = settingsFull("lite_settings_3_funktionen", SettingsTab.FEATURES,
+        ClockSettings(showWeather = true), pro = false)
 
     @Test fun settingsDialog() = settingsShot("settings_1_uhrzeit", SettingsTab.CLOCK, ClockSettings(secondZoneEnabled = true, showWeekNumber = true), height = 1400)
     @Test fun settingsLook() = settingsShot(
         "settings_2_aussehen", SettingsTab.LOOK,
-        ClockSettings(schemeId = "nachtblau", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
+        ClockSettings(schemeId = "import:nachtblau", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
         height = 1600, message = "Schrift „MeineSchrift“ importiert.",
     )
     @Test fun settingsFeatures() = settingsShot(
