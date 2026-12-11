@@ -4,7 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,7 +39,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.tischuhr.platform.BatteryState
 import app.tischuhr.settings.ClockSettings
 import app.tischuhr.theme.ClockColors
 import kotlinx.coroutines.delay
@@ -59,11 +60,15 @@ internal val baseSecondaryStyle = TextStyle(
 
 internal const val BATTERY_MARKER = '\uE000'
 private const val BATTERY_ID = "battery"
+private const val WEATHER_ID = "weather"
 
 internal fun withBatteryIcon(line: String): AnnotatedString = buildAnnotatedString {
-    line.split(BATTERY_MARKER).forEachIndexed { i, part ->
-        if (i > 0) appendInlineContent(BATTERY_ID, "Akku")
-        append(part)
+    for (ch in line) {
+        when (ch) {
+            BATTERY_MARKER -> appendInlineContent(BATTERY_ID, "Akku")
+            WEATHER_MARKER -> appendInlineContent(WEATHER_ID, "Wetter")
+            else -> append(ch)
+        }
     }
 }
 
@@ -72,11 +77,14 @@ internal fun withBatteryIcon(line: String): AnnotatedString = buildAnnotatedStri
 fun ClockScreen(
     now: LocalDateTime,
     settings: ClockSettings,
-    battery: BatteryState?,
+    info: InfoData,
     colors: ClockColors,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize().background(colors.background)) {
+        if (settings.showNotificationDot && info.notificationCount > 0) {
+            NotificationDot(colors, Modifier.align(Alignment.TopEnd))
+        }
         BoxWithConstraints(
             Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp),
             contentAlignment = Alignment.Center,
@@ -94,25 +102,17 @@ fun ClockScreen(
             val secondaryStyle = remember(family) { baseSecondaryStyle.copy(fontFamily = family) }
 
             if (settings.analog) {
-                AnalogClockLayout(now, settings, battery, colors, secondaryStyle, landscape, widthPx, heightPx)
+                AnalogClockLayout(now, settings, info, colors, secondaryStyle, landscape, widthPx, heightPx)
                 return@BoxWithConstraints
             }
 
             val time = TimeFormatter.time(now, settings.use24Hour, settings.showSeconds)
-            val secondaryParts = buildList {
-                if (settings.showDate) add(TimeFormatter.date(now.date))
-                if (battery != null && settings.showBattery) {
-                    add("$BATTERY_MARKER ${battery.percent} %")
-                }
-                if (!settings.use24Hour) add(0, TimeFormatter.amPm(now))
-            }
-            val hasSecondary = secondaryParts.isNotEmpty()
-            // Im Querformat eine Zeile, im Hochformat untereinander.
-            val secondaryLines = if (landscape) {
-                listOfNotNull(secondaryParts.joinToString("   ·   ").ifEmpty { null })
-            } else {
-                secondaryParts
-            }
+            val secondaryLines = infoLines(
+                now, settings, info,
+                layout = if (landscape) InfoLayout.WIDE else InfoLayout.TALL,
+                includeAmPm = true,
+            )
+            val hasSecondary = secondaryLines.isNotEmpty()
 
             // Einbrennschutz braucht ein wenig Spielraum zum Verschieben.
             val shiftRangePx = if (settings.burnInProtection) min(widthPx, heightPx) * 0.025f else 0f
@@ -124,21 +124,20 @@ fun ClockScreen(
                 else -> 0.5f
             }
             val timeSample = TimeFormatter.layoutSample(time)
-            val timeSize = remember(timeSample, timeMaxW, timeMaxH, timeStyle) {
-                fitFontSize(measurer, timeSample, timeStyle, timeMaxW, timeMaxH, density)
+            val timeSize = remember(timeSample, timeMaxW, timeMaxH, timeStyle, settings.size) {
+                (fitFontSize(measurer, timeSample, timeStyle, timeMaxW, timeMaxH, density).value * settings.size.scale).sp
             }
 
             // Nebentext proportional zur Uhrzeit, aber so, dass jede Zeile in die Breite passt.
             // Für die Größenberechnung steht das Symbol als zwei Ziffern Platz.
-            val longestLine = secondaryLines.map { it.replace(BATTERY_MARKER.toString(), "00") }
-                .maxByOrNull { it.length } ?: ""
-            val secondarySize = remember(longestLine, timeSize, timeMaxW, secondaryStyle) {
+            val longestLine = secondaryLines.map(::measurable).maxByOrNull { it.length } ?: ""
+            val secondarySize = remember(longestLine, timeSize, timeMaxW, secondaryStyle, settings.size) {
                 val proportional = timeSize.value * 0.14f
                 if (longestLine.isEmpty()) {
                     proportional.sp
                 } else {
                     val fit = fitFontSize(measurer, longestLine, secondaryStyle, timeMaxW, heightPx * 0.12f, density)
-                    min(proportional, fit.value).coerceAtLeast(12f).sp
+                    (min(proportional, fit.value).coerceAtLeast(12f) + settings.size.secondaryExtraSp).sp
                 }
             }
 
@@ -160,7 +159,7 @@ fun ClockScreen(
                 )
                 if (hasSecondary) {
                     Spacer(Modifier.height(with(density) { (secondarySize.toPx() * 0.4f).toDp() }))
-                    val inline = batteryInlineContent(battery, colors)
+                    val inline = infoInlineContent(info, colors)
                     secondaryLines.forEach { line ->
                         Text(
                             text = withBatteryIcon(line),
@@ -198,13 +197,29 @@ internal fun rememberBurnInShift(rangePx: Float): Animatable<Offset, AnimationVe
     return shift
 }
 
-internal fun batteryInlineContent(battery: BatteryState?, colors: ClockColors): Map<String, InlineTextContent> =
-    battery?.let {
-        mapOf(
-            BATTERY_ID to InlineTextContent(
-                Placeholder((BATTERY_ICON_ASPECT * 1.1f).em, 1.1.em, PlaceholderVerticalAlign.TextCenter),
-            ) { _ ->
+internal fun infoInlineContent(info: InfoData, colors: ClockColors): Map<String, InlineTextContent> = buildMap {
+    info.battery?.let {
+        put(
+            BATTERY_ID,
+            InlineTextContent(Placeholder((BATTERY_ICON_ASPECT * 1.1f).em, 1.1.em, PlaceholderVerticalAlign.TextCenter)) { _ ->
                 BatteryIcon(it.percent, it.charging, colors.secondary, colors.background, Modifier.fillMaxSize())
             },
         )
-    } ?: emptyMap()
+    }
+    info.weather?.let { w ->
+        put(
+            WEATHER_ID,
+            InlineTextContent(Placeholder(1.25.em, 1.15.em, PlaceholderVerticalAlign.TextCenter)) { _ ->
+                Canvas(Modifier.fillMaxSize()) { drawWeather(w.kind, colors.secondary) }
+            },
+        )
+    }
+}
+
+/** Dezenter Punkt oben rechts, wenn ungelesene Benachrichtigungen da sind. */
+@Composable
+private fun NotificationDot(colors: ClockColors, modifier: Modifier) {
+    Canvas(modifier.safeDrawingPadding().padding(20.dp).size(10.dp)) {
+        drawCircle(colors.secondary)
+    }
+}

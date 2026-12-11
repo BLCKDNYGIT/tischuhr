@@ -1,0 +1,7 @@
+{
+  "formatVersion": 1,
+  "id": "schwarz-gelb",
+  "name": "Schwarz-Gelb",
+  "light": { "background": "#FDE100", "time": "#000000", "secondary": "#2B2B2B", "accent": "#000000" },
+  "dark":  { "background": "#000000", "time": "#FDE100", "secondary": "#BFBFBF", "accent": "#FDE100" }
+}

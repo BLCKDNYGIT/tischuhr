@@ -34,7 +34,7 @@ class ClockDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwne
         isFullscreen = true
         isScreenBright = false
 
-        val services = AndroidPlatformServices(this, window = null)
+        val services = AndroidPlatformServices(this, window = null, pro = BuildConfig.PRO)
         val repository = AndroidPlatformServices.settingsRepository(this)
         val view = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@ClockDreamService)

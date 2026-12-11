@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,8 +32,14 @@ fun SettingsDialog(
     schemes: List<ColorSchemeProvider>,
     onChange: ((ClockSettings) -> ClockSettings) -> Unit,
     onDismiss: () -> Unit,
+    actions: SettingsActions = SettingsActions(),
+    /** Nur für Vorschauen; sonst öffnet sich der zuletzt genutzte Reiter (beim ersten Mal "Uhrzeit"). */
+    initialTab: SettingsTab? = null,
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    var tab by rememberSaveable {
+        mutableStateOf(initialTab ?: SettingsTab.entries.getOrElse(settings.settingsTab) { SettingsTab.CLOCK })
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         Surface(
             modifier = Modifier
                 .padding(24.dp)
@@ -47,10 +58,22 @@ fun SettingsDialog(
                     Text("Einstellungen", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     TextButton(onClick = onDismiss) { Text("Fertig") }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                PrimaryTabRow(
+                    selectedTabIndex = tab.ordinal,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    SettingsTab.entries.forEach { t ->
+                        Tab(selected = tab == t, onClick = {
+                            tab = t
+                            if (settings.settingsTab != t.ordinal) onChange { it.copy(settingsTab = t.ordinal) }
+                        }, text = { Text(t.label) })
+                    }
+                }
                 SettingsContent(
+                    tab = tab,
                     settings = settings,
                     schemes = schemes,
+                    actions = actions,
                     onChange = onChange,
                     modifier = Modifier.weight(1f, fill = false),
                 )

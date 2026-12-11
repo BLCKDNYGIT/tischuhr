@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+base {
+    archivesName = "Tischuhr"
+}
+
 android {
     namespace = "app.tischuhr.android"
     compileSdk {
@@ -15,8 +19,30 @@ android {
         applicationId = "app.tischuhr"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 6
-        versionName = "1.4.1"
+        versionCode = 11
+        versionName = "1.7.0"
+    }
+
+    // Ausgaben ("Editionen"). Pro behält die bisherige App-ID, damit Updates über die
+    // vorhandene Installation gehen und Einstellungen bleiben.
+    // Lite: zum Weitergeben an Tester. Ohne Kalender- und Benachrichtigungszugriff
+    // (diese Rechte lassen Play Protect bei selbst installierten Apps anschlagen),
+    // ohne Import und Widget (dort ausgegraut mit "Pro"-Hinweis).
+    // Eigene App-ID, damit Lite und Pro nebeneinander installiert sein können.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("pro") {
+            dimension = "edition"
+            isDefault = true
+            buildConfigField("boolean", "PRO", "true")
+            resValue("string", "app_name", "Tischuhr")
+        }
+        create("lite") {
+            dimension = "edition"
+            applicationIdSuffix = ".lite"
+            buildConfigField("boolean", "PRO", "false")
+            resValue("string", "app_name", "Tischuhr Lite")
+        }
     }
 
     buildTypes {
@@ -36,6 +62,8 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+        resValues = true
     }
 }
 

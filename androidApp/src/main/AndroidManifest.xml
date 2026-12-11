@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Nur für das Wetter (Open-Meteo), wenn es eingeschaltet ist. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -33,5 +36,7 @@
                 android:name="android.service.dream"
                 android:resource="@xml/dream" />
         </service>
+
+
     </application>
 </manifest>

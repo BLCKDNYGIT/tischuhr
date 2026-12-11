@@ -5,7 +5,7 @@ class ThemeRegistry(extraProviders: List<ColorSchemeProvider> = emptyList()) {
     private val grayscale = StaticSchemeProvider(BuiltInSchemes.grayscale)
 
     val providers: List<ColorSchemeProvider> =
-        (listOf(grayscale) + extraProviders).distinctBy { it.id }
+        (listOf(grayscale) + BuiltInSchemes.presets.map { StaticSchemeProvider(it) } + extraProviders).distinctBy { it.id }
 
     val available: List<ColorSchemeProvider> get() = providers.filter { it.isAvailable }
 

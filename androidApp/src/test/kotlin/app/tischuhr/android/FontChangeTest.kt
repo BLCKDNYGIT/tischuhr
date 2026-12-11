@@ -72,7 +72,8 @@ class FontChangeTest {
 
         compose.onRoot().performClick()
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Einstellungen")).performClick()
-        compose.onNodeWithText("Monospace", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Aussehen").performClick()
+        compose.onNodeWithText("Serif", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("Fertig").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Fertig")).fetchSemanticsNodes().isEmpty() }
         Thread.sleep(500)

@@ -19,13 +19,13 @@ jobs:
       - name: Android-SDK-Plattform 37.2 installieren
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" > /dev/null
       - name: Tests
-        run: ./gradlew :shared:testAndroidHostTest :androidApp:testDebugUnitTest
+        run: ./gradlew :shared:testAndroidHostTest :androidApp:testProDebugUnitTest
       - name: Release-APK
-        run: ./gradlew :androidApp:assembleRelease
+        run: ./gradlew :androidApp:assembleProRelease :androidApp:assembleLiteRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: tischuhr-apk
-          path: androidApp/build/outputs/apk/release/*.apk
+          name: tischuhr-pro-apk
+          path: androidApp/build/outputs/apk/*/release/*.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
