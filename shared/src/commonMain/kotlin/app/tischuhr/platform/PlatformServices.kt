@@ -36,6 +36,9 @@ interface PlatformServices {
     /** Aktuelles Wetter für [city], regelmäßig aktualisiert; null solange unbekannt. */
     fun weather(city: String): Flow<WeatherInfo?> = flowOf(null)
 
+    /** Pro-Ausgabe (Farbschema-Editor, weitere Schriften, Import, Widget). */
+    val isPro: Boolean get() = false
+
     /** false, wenn diese Ausgabe keinen Kalender- und Benachrichtigungszugriff hat (Lite). */
     val supportsPersonalInfo: Boolean get() = false
 

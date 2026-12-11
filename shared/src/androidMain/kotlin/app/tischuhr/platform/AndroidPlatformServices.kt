@@ -57,6 +57,7 @@ class AndroidPlatformServices(
     private val pro: Boolean = true,
 ) : PlatformServices {
     override val supportsPersonalInfo: Boolean get() = pro
+    override val isPro: Boolean get() = pro
 
     private val appContext = context.applicationContext
     private val permissionCounter = MutableStateFlow(0)

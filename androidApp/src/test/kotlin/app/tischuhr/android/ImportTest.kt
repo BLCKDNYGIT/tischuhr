@@ -101,6 +101,7 @@ class ImportTest {
         override val extraSchemeProviders: List<ColorSchemeProvider> get() = android.extraSchemeProviders.filterIsInstance<ImportedSchemeProvider>()
         override fun setKeepScreenOn(keepOn: Boolean) {}
         override val supportsImport = true
+        override val isPro = true
         override fun pickFile(mimeTypes: List<String>, onPicked: (PickedFile) -> Unit) = onPicked(next)
         override fun storeImportedFile(folder: String, name: String, bytes: ByteArray) = android.storeImportedFile(folder, name, bytes)
         override fun loadImportedFont(fileName: String): FontFamily? = android.loadImportedFont(fileName)
@@ -129,12 +130,12 @@ class ImportTest {
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Einstellungen")).performClick()
         compose.onNodeWithText("Aussehen").performClick()
 
-        compose.onNodeWithText("Farbschema importieren …").performClick()
+        compose.onNodeWithText("Datei importieren").performClick()
         compose.waitUntil(5_000) { runBlocking { repo.settings.first().schemeId } == "import:wald" }
         compose.onNodeWithText("Wald").assertExists()
 
         services.next = PickedFile("Meine Schrift.ttf", fontBytes)
-        compose.onNodeWithText("Schrift importieren (TTF/OTF) …").performScrollTo().performClick()
+        compose.onNodeWithText("Schriftdatei importieren").performScrollTo().performClick()
         compose.waitUntil(5_000) { runBlocking { repo.settings.first().font } == ClockFont.CUSTOM }
         assertEquals("Meine Schrift.ttf", runBlocking { repo.settings.first().customFontFile })
         compose.onNodeWithText("Schrift „Meine Schrift“ importiert.").assertExists()
@@ -148,7 +149,7 @@ class ImportTest {
         // Beim nächsten Öffnen: wieder der zuletzt genutzte Reiter "Aussehen".
         compose.onRoot().performClick()
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Einstellungen")).performClick()
-        compose.onNodeWithText("Farbschema importieren …").assertExists()
+        compose.onNodeWithText("Datei importieren").assertExists()
         assertEquals(1, runBlocking { repo.settings.first().settingsTab })
     }
 

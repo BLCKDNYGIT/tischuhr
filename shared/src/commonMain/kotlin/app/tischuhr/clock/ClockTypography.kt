@@ -5,6 +5,48 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import app.tischuhr.resources.Res
+import app.tischuhr.resources.bebas_400
+import app.tischuhr.resources.comfortaa_300
+import app.tischuhr.resources.comfortaa_400
+import app.tischuhr.resources.comfortaa_500
+import app.tischuhr.resources.comfortaa_700
+import app.tischuhr.resources.lobster_400
+import app.tischuhr.resources.merriweather_300
+import app.tischuhr.resources.merriweather_400
+import app.tischuhr.resources.merriweather_500
+import app.tischuhr.resources.merriweather_700
+import app.tischuhr.resources.montserrat_100
+import app.tischuhr.resources.montserrat_300
+import app.tischuhr.resources.montserrat_400
+import app.tischuhr.resources.montserrat_500
+import app.tischuhr.resources.montserrat_700
+import app.tischuhr.resources.nunito_200
+import app.tischuhr.resources.nunito_300
+import app.tischuhr.resources.nunito_400
+import app.tischuhr.resources.nunito_500
+import app.tischuhr.resources.nunito_700
+import app.tischuhr.resources.orbitron_400
+import app.tischuhr.resources.orbitron_500
+import app.tischuhr.resources.orbitron_700
+import app.tischuhr.resources.oswald_200
+import app.tischuhr.resources.oswald_300
+import app.tischuhr.resources.oswald_400
+import app.tischuhr.resources.oswald_500
+import app.tischuhr.resources.oswald_700
+import app.tischuhr.resources.pixel_400
+import app.tischuhr.resources.playfair_400
+import app.tischuhr.resources.playfair_500
+import app.tischuhr.resources.playfair_700
+import app.tischuhr.resources.poppins_100
+import app.tischuhr.resources.poppins_300
+import app.tischuhr.resources.poppins_400
+import app.tischuhr.resources.poppins_500
+import app.tischuhr.resources.poppins_700
+import app.tischuhr.resources.raleway_100
+import app.tischuhr.resources.raleway_300
+import app.tischuhr.resources.raleway_400
+import app.tischuhr.resources.raleway_500
+import app.tischuhr.resources.raleway_700
 import app.tischuhr.resources.hand_400
 import app.tischuhr.resources.hand_500
 import app.tischuhr.resources.hand_700
@@ -67,6 +109,90 @@ fun ClockFont.fontFamily(): FontFamily = when (this) {
         Font(Res.font.hand_400, FontWeight.Normal),
         Font(Res.font.hand_500, FontWeight.Medium),
         Font(Res.font.hand_700, FontWeight.Bold),
+    )
+    ClockFont.MONTSERRAT -> FontFamily(
+        Font(Res.font.montserrat_100, FontWeight.Thin),
+        Font(Res.font.montserrat_300, FontWeight.Light),
+        Font(Res.font.montserrat_400, FontWeight.Normal),
+        Font(Res.font.montserrat_500, FontWeight.Medium),
+        Font(Res.font.montserrat_700, FontWeight.Bold),
+    )
+    ClockFont.POPPINS -> FontFamily(
+        Font(Res.font.poppins_100, FontWeight.Thin),
+        Font(Res.font.poppins_300, FontWeight.Light),
+        Font(Res.font.poppins_400, FontWeight.Normal),
+        Font(Res.font.poppins_500, FontWeight.Medium),
+        Font(Res.font.poppins_700, FontWeight.Bold),
+    )
+    ClockFont.RALEWAY -> FontFamily(
+        Font(Res.font.raleway_100, FontWeight.Thin),
+        Font(Res.font.raleway_300, FontWeight.Light),
+        Font(Res.font.raleway_400, FontWeight.Normal),
+        Font(Res.font.raleway_500, FontWeight.Medium),
+        Font(Res.font.raleway_700, FontWeight.Bold),
+    )
+    ClockFont.OSWALD -> FontFamily(
+        Font(Res.font.oswald_200, FontWeight.Thin),
+        Font(Res.font.oswald_300, FontWeight.Light),
+        Font(Res.font.oswald_400, FontWeight.Normal),
+        Font(Res.font.oswald_500, FontWeight.Medium),
+        Font(Res.font.oswald_700, FontWeight.Bold),
+    )
+    ClockFont.NUNITO -> FontFamily(
+        Font(Res.font.nunito_200, FontWeight.Thin),
+        Font(Res.font.nunito_300, FontWeight.Light),
+        Font(Res.font.nunito_400, FontWeight.Normal),
+        Font(Res.font.nunito_500, FontWeight.Medium),
+        Font(Res.font.nunito_700, FontWeight.Bold),
+    )
+    ClockFont.PLAYFAIR -> FontFamily(
+        Font(Res.font.playfair_400, FontWeight.Thin),
+        Font(Res.font.playfair_400, FontWeight.Light),
+        Font(Res.font.playfair_400, FontWeight.Normal),
+        Font(Res.font.playfair_500, FontWeight.Medium),
+        Font(Res.font.playfair_700, FontWeight.Bold),
+    )
+    ClockFont.MERRIWEATHER -> FontFamily(
+        Font(Res.font.merriweather_300, FontWeight.Thin),
+        Font(Res.font.merriweather_300, FontWeight.Light),
+        Font(Res.font.merriweather_400, FontWeight.Normal),
+        Font(Res.font.merriweather_500, FontWeight.Medium),
+        Font(Res.font.merriweather_700, FontWeight.Bold),
+    )
+    ClockFont.BEBAS -> FontFamily(
+        Font(Res.font.bebas_400, FontWeight.Thin),
+        Font(Res.font.bebas_400, FontWeight.Light),
+        Font(Res.font.bebas_400, FontWeight.Normal),
+        Font(Res.font.bebas_400, FontWeight.Medium),
+        Font(Res.font.bebas_400, FontWeight.Bold),
+    )
+    ClockFont.LOBSTER -> FontFamily(
+        Font(Res.font.lobster_400, FontWeight.Thin),
+        Font(Res.font.lobster_400, FontWeight.Light),
+        Font(Res.font.lobster_400, FontWeight.Normal),
+        Font(Res.font.lobster_400, FontWeight.Medium),
+        Font(Res.font.lobster_400, FontWeight.Bold),
+    )
+    ClockFont.ORBITRON -> FontFamily(
+        Font(Res.font.orbitron_400, FontWeight.Thin),
+        Font(Res.font.orbitron_400, FontWeight.Light),
+        Font(Res.font.orbitron_400, FontWeight.Normal),
+        Font(Res.font.orbitron_500, FontWeight.Medium),
+        Font(Res.font.orbitron_700, FontWeight.Bold),
+    )
+    ClockFont.COMFORTAA -> FontFamily(
+        Font(Res.font.comfortaa_300, FontWeight.Thin),
+        Font(Res.font.comfortaa_300, FontWeight.Light),
+        Font(Res.font.comfortaa_400, FontWeight.Normal),
+        Font(Res.font.comfortaa_500, FontWeight.Medium),
+        Font(Res.font.comfortaa_700, FontWeight.Bold),
+    )
+    ClockFont.PIXEL -> FontFamily(
+        Font(Res.font.pixel_400, FontWeight.Thin),
+        Font(Res.font.pixel_400, FontWeight.Light),
+        Font(Res.font.pixel_400, FontWeight.Normal),
+        Font(Res.font.pixel_400, FontWeight.Medium),
+        Font(Res.font.pixel_400, FontWeight.Bold),
     )
 }
 

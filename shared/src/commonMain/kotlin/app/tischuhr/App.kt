@@ -68,11 +68,13 @@ fun TischuhrApp(
     interactive: Boolean = true,
 ) {
     val settings by repository.settings.collectAsState(initial = null)
-    val current = settings ?: run {
+    val stored = settings ?: run {
         // Bis die Einstellungen geladen sind (wenige Millisekunden): schwarzer Bildschirm statt Aufblitzen.
         Box(Modifier.fillMaxSize())
         return
     }
+    // Free: Pro-Schriften fallen auf Standard zurück.
+    val current = if (!services.isPro && stored.font.pro) stored.copy(font = ClockFont.STANDARD) else stored
 
     // Wird nach einem Import hochgezählt, damit neue Farbschemata und Schriften geladen werden.
     var importVersion by remember { mutableIntStateOf(0) }
@@ -129,7 +131,14 @@ fun TischuhrApp(
     var importMessage by remember { mutableStateOf<String?>(null) }
     val importedFonts = remember(importVersion) { services.importedFonts() }
     val actions = SettingsActions(
+        isPro = services.isPro,
         supportsImport = services.supportsImport,
+        saveScheme = { scheme ->
+            services.storeImportedFile(IMPORT_SCHEMES, ImportedSchemeProvider.fileNameFor(scheme), ColorSchemeJson.encode(scheme).encodeToByteArray())
+            importVersion++
+            onChange { it.copy(schemeId = ImportedSchemeProvider.PREFIX + scheme.id) }
+            importMessage = "Farbschema „${scheme.name}“ gespeichert."
+        },
         supportsWidget = services.supportsWidget,
         supportsPersonalInfo = services.supportsPersonalInfo,
         // permissionVersion lesen, damit sich die Hinweise nach Rückkehr aus den Systemeinstellungen aktualisieren.
@@ -210,7 +219,7 @@ fun TischuhrApp(
                     enter = fadeIn(),
                     exit = fadeOut(),
                 ) {
-                    SettingsButton(color = colors.secondary) {
+                    SettingsButton(color = colors.time.copy(alpha = 0.85f)) {
                         gearVisible = false
                         showSettings = true
                     }

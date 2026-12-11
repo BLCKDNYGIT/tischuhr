@@ -46,6 +46,7 @@ import app.tischuhr.settings.DialStyle
 import app.tischuhr.settings.ThemeMode
 import app.tischuhr.theme.ColorSchemeProvider
 import app.tischuhr.theme.ImportedSchemeProvider
+import app.tischuhr.theme.ClockColorScheme
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.FlowRow
@@ -54,7 +55,10 @@ enum class SettingsTab(val label: String) { CLOCK("Uhrzeit"), LOOK("Aussehen"), 
 
 /** Was die Einstellungen außer Werte ändern noch auslösen können. */
 class SettingsActions(
+    /** Pro-Ausgabe: Farbschema-Editor, weitere Schriften, Import, Widget. */
+    val isPro: Boolean = false,
     val supportsImport: Boolean = false,
+    val saveScheme: (ClockColorScheme) -> Unit = {},
     val supportsWidget: Boolean = false,
     val supportsPersonalInfo: Boolean = true,
     val hasCalendarPermission: Boolean = false,
@@ -141,18 +145,44 @@ private fun LookTab(settings: ClockSettings, schemes: List<ColorSchemeProvider>,
     ) { v -> onChange { it.copy(themeMode = v) } }
 
     SectionTitle("Farbschema")
+    var editorOpen by remember { mutableStateOf(false) }
+    var editorScheme by remember { mutableStateOf<ClockColorScheme?>(null) }
     schemes.forEach { provider ->
+        val own = provider as? ImportedSchemeProvider
         ChoiceRow(
             settings.schemeId == provider.id,
             { onChange { it.copy(schemeId = provider.id) } },
-            trailing = (provider as? ImportedSchemeProvider)?.let { p -> { RemoveButton { actions.deleteScheme(p) } } },
+            trailing = own?.let { p ->
+                {
+                    Row {
+                        if (actions.isPro) SmallTextButton("Bearbeiten") { editorScheme = p.load(); editorOpen = true }
+                        SmallTextButton("Entfernen") { actions.deleteScheme(p) }
+                    }
+                }
+            },
         ) {
-            Text(provider.displayName, style = MaterialTheme.typography.bodyLarge)
+            Text(provider.displayName, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    ProButtons(actions.supportsImport) {
-        ProButton("Farbschema importieren …", actions.supportsImport, actions.importScheme)
-        ProButton("Vorlage speichern …", actions.supportsImport, actions.saveSchemeTemplate)
+    ProButtons(actions.isPro) {
+        ProButton("Neues Farbschema …", actions.isPro) { editorScheme = null; editorOpen = true }
+    }
+    if (actions.isPro && actions.supportsImport) {
+        AdvancedRow("Für Fortgeschrittene:") {
+            SmallTextButton("Datei importieren", actions.importScheme)
+            SmallTextButton("Vorlage speichern", actions.saveSchemeTemplate)
+        }
+    }
+    if (editorOpen) {
+        SchemeEditorDialog(
+            initial = editorScheme,
+            previewFont = settings.font.fontFamily(),
+            onSave = {
+                actions.saveScheme(it)
+                editorOpen = false
+            },
+            onDismiss = { editorOpen = false },
+        )
     }
 
     if (settings.analog) {
@@ -165,9 +195,28 @@ private fun LookTab(settings: ClockSettings, schemes: List<ColorSchemeProvider>,
     }
 
     SectionTitle("Schriftart")
-    ClockFont.entries.filter { it != ClockFont.CUSTOM }.forEach { font ->
+    ClockFont.entries.filter { !it.pro }.forEach { font ->
         ChoiceRow(settings.font == font, { onChange { it.copy(font = font) } }) {
             Text("${font.label}  12:34", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = font.fontFamily()))
+        }
+    }
+    val proFonts = ClockFont.entries.filter { it.pro && it != ClockFont.CUSTOM }
+    val proSelected = settings.font in proFonts
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(
+            selected = proSelected,
+            enabled = actions.isPro,
+            onClick = { if (!proSelected) onChange { it.copy(font = proFonts.first()) } },
+        )
+        FontDropdown(
+            current = settings.font.takeIf { proSelected },
+            fonts = proFonts,
+            enabled = actions.isPro,
+            modifier = Modifier.weight(1f),
+        ) { f -> onChange { it.copy(font = f) } }
+        if (!actions.isPro) {
+            ProBadge()
+            Spacer(Modifier.width(12.dp))
         }
     }
     actions.importedFonts.forEach { name ->
@@ -175,7 +224,7 @@ private fun LookTab(settings: ClockSettings, schemes: List<ColorSchemeProvider>,
         ChoiceRow(
             settings.font == ClockFont.CUSTOM && settings.customFontFile == name,
             { onChange { it.copy(font = ClockFont.CUSTOM, customFontFile = name) } },
-            trailing = { RemoveButton { actions.deleteFont(name) } },
+            trailing = { SmallTextButton("Entfernen") { actions.deleteFont(name) } },
         ) {
             Text(
                 "${name.substringBeforeLast('.')}  12:34",
@@ -185,8 +234,10 @@ private fun LookTab(settings: ClockSettings, schemes: List<ColorSchemeProvider>,
             )
         }
     }
-    ProButtons(actions.supportsImport) {
-        ProButton("Schrift importieren (TTF/OTF) …", actions.supportsImport, actions.importFont)
+    if (actions.isPro && actions.supportsImport) {
+        AdvancedRow("Für Fortgeschrittene:") {
+            SmallTextButton("Schriftdatei importieren", actions.importFont)
+        }
     }
     actions.importMessage?.let {
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -356,8 +407,52 @@ private fun ProBadge() {
 }
 
 @Composable
-private fun RemoveButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text("Entfernen") }
+private fun SmallTextButton(text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun AdvancedRow(label: String, content: @Composable () -> Unit) {
+    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        content()
+    }
+}
+
+/** Auswahlliste der Pro-Schriften; jeder Eintrag wird in seiner eigenen Schrift gezeigt. */
+@Composable
+private fun FontDropdown(
+    current: ClockFont?,
+    fonts: List<ClockFont>,
+    enabled: Boolean,
+    modifier: Modifier,
+    onSelect: (ClockFont) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        val label = current?.let { "${it.label}  12:34" } ?: "Weitere Schriften (${fonts.size}) …"
+        TextButton(onClick = { open = true }, enabled = enabled) {
+            Text(
+                "$label  ▾",
+                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = current?.fontFamily()),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            fonts.forEach { f ->
+                DropdownMenuItem(
+                    text = { Text("${f.label}  12:34", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = f.fontFamily())) },
+                    onClick = {
+                        open = false
+                        onSelect(f)
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable

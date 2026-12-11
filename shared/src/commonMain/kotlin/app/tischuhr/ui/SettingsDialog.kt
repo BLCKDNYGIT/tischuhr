@@ -39,7 +39,7 @@ fun SettingsDialog(
     var tab by rememberSaveable {
         mutableStateOf(initialTab ?: SettingsTab.entries.getOrElse(settings.settingsTab) { SettingsTab.CLOCK })
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         Surface(
             modifier = Modifier
                 .padding(24.dp)

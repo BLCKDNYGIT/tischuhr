@@ -5,13 +5,26 @@ import app.tischuhr.theme.BuiltInSchemes
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Schriftfamilien, die auf Android und iOS ohne Zusatzdateien verfügbar sind. */
-enum class ClockFont(val label: String) {
+/** Schriften der Uhr. Free hat die ersten vier, Pro zusätzlich die beliebtesten freien Schriften. */
+enum class ClockFont(val label: String, val pro: Boolean = false) {
     STANDARD("Standard (System)"),
     MODERN("Modern"),
     SERIF("Serif"),
-    MONO("Monospace"),
     HANDWRITING("Handschrift"),
-    CUSTOM("Eigene Schrift"),
+    MONO("Monospace", pro = true),
+    MONTSERRAT("Montserrat", pro = true),
+    POPPINS("Poppins", pro = true),
+    RALEWAY("Raleway", pro = true),
+    OSWALD("Oswald", pro = true),
+    NUNITO("Nunito", pro = true),
+    PLAYFAIR("Playfair Display", pro = true),
+    MERRIWEATHER("Merriweather", pro = true),
+    BEBAS("Bebas Neue", pro = true),
+    LOBSTER("Lobster", pro = true),
+    ORBITRON("Orbitron", pro = true),
+    COMFORTAA("Comfortaa", pro = true),
+    PIXEL("Press Start 2P", pro = true),
+    CUSTOM("Eigene Schrift", pro = true),
 }
 
 /** Größe der Uhrzeit bzw. des Zifferblatts, relativ zur maximal möglichen Größe. */

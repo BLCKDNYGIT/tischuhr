@@ -5,6 +5,11 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onLast
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.tischuhr.clock.ClockScreen
 import app.tischuhr.clock.InfoData
@@ -100,6 +105,7 @@ class ClockScreenshotTest {
         shoot("font_handwriting", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.HANDWRITING, weight = ClockWeight.REGULAR))
 
     private fun actions(pro: Boolean, message: String? = null) = SettingsActions(
+        isPro = pro,
         supportsImport = pro,
         supportsWidget = pro,
         supportsPersonalInfo = pro,
@@ -109,7 +115,9 @@ class ClockScreenshotTest {
     )
 
     private fun schemes(pro: Boolean) =
-        ThemeRegistry(if (pro) listOf(ImportedSchemeProvider(ColorSchemeJson.parse(NACHTBLAU), "nachtblau.json")) else emptyList()).available
+        ThemeRegistry(
+            if (pro) listOf(ImportedSchemeProvider(app.tischuhr.theme.SchemeGenerator.fromBase(Color(0xFF43A047), "mein-gruen", "Mein Grün"), "mein-gruen.json")) else emptyList(),
+        ).available
 
     private fun settingsShot(name: String, tab: SettingsTab, settings: ClockSettings, height: Int = 891, message: String? = null) {
         RuntimeEnvironment.setQualifiers("w411dp-h${height}dp-port")
@@ -156,7 +164,7 @@ class ClockScreenshotTest {
 
     @Test fun fullClock() = settingsFull("settings_komplett_1_uhrzeit", SettingsTab.CLOCK, ClockSettings(secondZoneEnabled = true, showWeekNumber = true))
     @Test fun fullLook() = settingsFull("settings_komplett_2_aussehen", SettingsTab.LOOK,
-        ClockSettings(schemeId = "import:nachtblau", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
+        ClockSettings(schemeId = "import:mein-gruen", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
         message = "Schrift „MeineSchrift“ importiert.")
     @Test fun fullFeatures() = settingsFull("settings_komplett_3_funktionen", SettingsTab.FEATURES,
         ClockSettings(nightMode = true, blueFilter = true, showNextEvent = true, showWeather = true, showNotificationDot = true))
@@ -167,7 +175,7 @@ class ClockScreenshotTest {
     @Test fun settingsDialog() = settingsShot("settings_1_uhrzeit", SettingsTab.CLOCK, ClockSettings(secondZoneEnabled = true, showWeekNumber = true), height = 1400)
     @Test fun settingsLook() = settingsShot(
         "settings_2_aussehen", SettingsTab.LOOK,
-        ClockSettings(schemeId = "import:nachtblau", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
+        ClockSettings(schemeId = "import:mein-gruen", font = ClockFont.CUSTOM, customFontFile = "MeineSchrift.ttf"),
         height = 1600, message = "Schrift „MeineSchrift“ importiert.",
     )
     @Test fun settingsFeatures() = settingsShot(
@@ -317,4 +325,85 @@ class ClockScreenshotTest {
             }
         """.trimIndent()
     }
+
+    // --- Farbschema-Editor, Schriftliste, Vorlagen ---
+
+    private fun dialogShot(name: String, height: Int = 1000, content: @androidx.compose.runtime.Composable () -> Unit) {
+        RuntimeEnvironment.setQualifiers("w411dp-h${height}dp-port")
+        compose.setContent { MaterialTheme(colorScheme = darkColorScheme()) { content() } }
+        compose.waitForIdle()
+        val bitmap = compose.onAllNodes(isDialog()).fetchSemanticsNodes().size.let { compose.onAllNodes(isDialog())[it - 1] }
+            .captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "$name.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test fun editorNew() = dialogShot("editor_1_neu", height = 1700) {
+        app.tischuhr.ui.SchemeEditorDialog(null, FontFamily.SansSerif, onSave = {}, onDismiss = {})
+    }
+
+    @Test fun editorAfterPick() {
+        RuntimeEnvironment.setQualifiers("w411dp-h1700dp-port")
+        compose.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                app.tischuhr.ui.SchemeEditorDialog(null, FontFamily.SansSerif, onSave = {}, onDismiss = {})
+            }
+        }
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("Mein Grün")
+        // Feinabstimmung "Hell" wählen (der zweite Text "Hell" ist der Umschalter)
+        compose.onAllNodes(androidx.compose.ui.test.hasText("Hell")).onLast().performClick()
+        compose.waitForIdle()
+        val bitmap = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "editor_2_hell_gewaehlt.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test fun editorEditExisting() {
+        RuntimeEnvironment.setQualifiers("w411dp-h900dp-port")
+        compose.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                app.tischuhr.ui.SchemeEditorDialog(
+                    app.tischuhr.theme.SchemeGenerator.fromBase(Color(0xFFFB8C00), "x", "Sonnenuntergang"),
+                    FontFamily.SansSerif, onSave = {}, onDismiss = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Helligkeit").performScrollTo()
+        compose.waitForIdle()
+        val bitmap = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "editor_3_farbrad.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test fun fontDropdownOpen() {
+        RuntimeEnvironment.setQualifiers("w411dp-h1200dp-port")
+        compose.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                SettingsDialog(ClockSettings(font = ClockFont.MONTSERRAT), schemes(true), actions = actions(true),
+                    initialTab = SettingsTab.LOOK, onChange = {}, onDismiss = {})
+            }
+        }
+        compose.onNodeWithText("Montserrat", substring = true).performScrollTo().performClick()
+        compose.waitForIdle()
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/screenshots").apply { mkdirs() }, "schriften_pro_liste.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test fun presetBernstein() = shoot("vorlage_bernstein", "w891dp-h411dp-land", dark = true, ClockSettings(),
+        colors = BuiltInSchemes.presets.first { it.id == "bernstein" }.colors(true))
+    @Test fun presetWald() = shoot("vorlage_waldgruen_hell", "w891dp-h411dp-land", dark = false, ClockSettings(analog = true),
+        colors = BuiltInSchemes.presets.first { it.id == "waldgruen" }.colors(false))
+    @Test fun presetBordeaux() = shoot("vorlage_bordeaux", "w891dp-h411dp-land", dark = true, ClockSettings(analog = true, dial = DialStyle.ROMAN),
+        colors = BuiltInSchemes.presets.first { it.id == "bordeaux" }.colors(true))
+    @Test fun proFontOswald() = shoot("schrift_oswald", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.OSWALD))
+    @Test fun proFontPlayfair() = shoot("schrift_playfair", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.PLAYFAIR))
+    @Test fun proFontOrbitron() = shoot("schrift_orbitron", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.ORBITRON))
+    @Test fun proFontLobster() = shoot("schrift_lobster", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.LOBSTER))
+    @Test fun proFontBebas() = shoot("schrift_bebas", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.BEBAS))
+    @Test fun proFontComfortaa() = shoot("schrift_comfortaa", "w891dp-h411dp-land", dark = true, ClockSettings(font = ClockFont.COMFORTAA))
 }
